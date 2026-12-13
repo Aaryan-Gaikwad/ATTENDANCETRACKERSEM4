@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0e1116" />
+<title>Attendance Tracker · SY A AI&DS · Sem II</title>
+<style>
+  :root{
+    --bg:#f3f4f7;
+    --card:#ffffff;
+    --ink:#0d1117;
+    --ink-2:#394150;
+    --muted:#6b7280;
+    --line:#e5e7eb;
+    --line-2:#eef0f3;
+    --accent:#4f46e5;
+    --ok:#128a4b;
+    --ok-soft:#e7f7ee;
+    --bad:#d81b45;
+    --bad-soft:#fdecef;
+    --warn:#b45309;
+    --warn-soft:#fef3c7;
+    --radius:18px;
+    --shadow:0 1px 2px rgba(13,17,23,.05), 0 8px 24px -12px rgba(13,17,23,.25);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.45;
+    padding:22px 18px 64px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+
+  /* ---------- top ---------- */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .mark{
+    width:44px;height:44px;border-radius:13px;flex:none;
+    background:linear-gradient(145deg,#1f2937,#0d1117);
+    color:#fff;display:grid;place-items:center;font-weight:800;font-size:17px;letter-spacing:.5px;
+    box-shadow:0 8px 18px -9px rgba(0,0,0,.7);
+  }
+  .brand h1{font-size:17px;margin:0;letter-spacing:-.2px}
+  .brand p{margin:1px 0 0;font-size:12px;color:var(--muted)}
+  .top-actions{display:flex;align-items:center;gap:8px}
+  .batch{
+    display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:7px 10px;font-size:12px;color:var(--muted);box-shadow:var(--shadow);
+  }
+  .batch select{
+    border:0;background:transparent;font:inherit;font-weight:700;color:var(--ink);outline:none;padding-right:2px;cursor:pointer;
+  }
+  .icon-btn{
+    width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--card);
+    display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow);color:var(--ink-2);position:relative;
+  }
+  .icon-btn:hover{background:#fafafa}
+  .icon-btn svg{width:17px;height:17px}
+  .icon-btn .dot{
+    display:none;position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;
+    background:#f59e0b;border:1.5px solid #fff;
+  }
+  .icon-btn.dirty .dot{display:block}
+  .field{
+    width:100%;border:1px solid var(--line);border-radius:11px;padding:10px 12px;font:inherit;font-size:13px;
+    background:#fbfbfc;outline:none;margin-top:4px;color:var(--ink);
+  }
+  .field:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#4338ca;border-color:#4338ca}
+  .sync-status{display:flex;align-items:center;gap:8px;font-size:12px;margin:0 0 12px;flex-wrap:wrap}
+  .sync-status .muted{color:var(--muted);font-weight:600}
+  .notice{font-size:11.5px;font-weight:700;border-radius:10px;padding:8px 10px;margin-bottom:10px}
+  .notice.ok{background:var(--ok-soft);color:var(--ok)}
+  .notice.err{background:var(--bad-soft);color:var(--bad)}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;background:var(--line-2);padding:1px 5px;border-radius:5px;word-break:break-all}
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative;overflow:hidden;border-radius:24px;color:#fff;
+    background:
+      radial-gradient(120% 140% at 100% 0%, rgba(99,102,241,.55) 0%, rgba(99,102,241,0) 55%),
+      radial-gradient(100% 120% at 0% 100%, rgba(16,185,129,.35) 0%, rgba(16,185,129,0) 55%),
+      linear-gradient(150deg,#111827 0%,#0b0f17 100%);
+    padding:24px 24px 22px;
+    display:grid;grid-template-columns:1.2fr 1fr;gap:20px;
+    box-shadow:0 24px 50px -30px rgba(9,12,20,.9);
+  }
+  .eyebrow{
+    text-transform:uppercase;letter-spacing:.13em;font-size:10.5px;font-weight:700;
+    color:rgba(255,255,255,.55);
+  }
+  .hero-nums{display:flex;align-items:flex-end;gap:26px;margin:10px 0 4px;flex-wrap:wrap}
+  .num-block b{
+    display:block;font-size:52px;line-height:.95;letter-spacing:-2.5px;font-weight:800;
+    font-variant-numeric:tabular-nums;
+    background:linear-gradient(180deg,#fff,#c7ccd8);-webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .num-block span{display:block;font-size:12px;color:rgba(255,255,255,.6);margin-top:5px;font-weight:600}
+  .hero-sub{
+    margin-top:14px;font-size:13px;color:rgba(255,255,255,.78);display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  }
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;
+    font-size:11.5px;font-weight:700;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);
+  }
+  .pill.ok{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.35);color:#7ef0b8}
+  .pill.bad{background:rgba(244,63,94,.16);border-color:rgba(244,63,94,.35);color:#ffa3b5}
+  .timeline{margin-top:18px}
+  .timeline .bar{height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+  .timeline .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#6366f1,#22d3ee);transition:width .5s ease}
+  .timeline .leg{display:flex;justify-content:space-between;font-size:10.5px;color:rgba(255,255,255,.5);margin-top:6px;font-weight:600}
+
+  .hero-rings{display:flex;gap:10px;justify-content:flex-end;align-items:center}
+  .hero-right{display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0}
+  .hero-calc{font-size:10.5px;line-height:1.55;color:rgba(255,255,255,.58);text-align:center;font-weight:600}
+  .hero-calc b{color:#fff;font-weight:800}
+  .hero-calc .op{opacity:.5;margin:0 2px}
+  .hring{text-align:center;flex:1}
+  .hring .ring{margin:0 auto}
+  .hring small{display:block;margin-top:7px;font-size:10.5px;color:rgba(255,255,255,.6);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+
+  /* ---------- ring ---------- */
+  .ring{
+    --p:100;--c:#6366f1;--size:72px;--gap:7px;
+    width:var(--size);height:var(--size);border-radius:50%;
+    background:conic-gradient(var(--c) calc(var(--p) * 1%), rgba(148,163,184,.22) 0);
+    display:grid;place-items:center;position:relative;
+  }
+  .ring::after{
+    content:"";position:absolute;inset:var(--gap);border-radius:50%;background:#fff;
+  }
+  .ring span{position:relative;z-index:1;font-weight:800;font-size:16px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .hero .ring{--size:66px}
+  .hero .ring::after{background:#121722}
+  .hero .ring span{color:#fff;font-size:15px}
+
+  /* ---------- kpi strip ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 15px;box-shadow:var(--shadow)}
+  .kpi .lab{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700}
+  .kpi .val{font-size:22px;font-weight:800;letter-spacing:-.7px;margin-top:3px;font-variant-numeric:tabular-nums}
+  .kpi .sub{font-size:11.5px;color:var(--muted);margin-top:1px}
+
+  /* ---------- section ---------- */
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:6px 2px -2px}
+  .sec-head h2{font-size:14px;margin:0;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-2)}
+  .sec-head .hint{font-size:11.5px;color:var(--muted)}
+
+  /* ---------- subject cards ---------- */
+  .grid{display:grid;gap:12px}
+  .grid.theory{grid-template-columns:repeat(auto-fill,minmax(232px,1fr))}
+  .grid.practical{grid-template-columns:repeat(auto-fill,minmax(208px,1fr))}
+  .subj{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:15px 15px 13px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+  }
+  .subj::before{
+    content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--c);opacity:.9;
+  }
+  .subj-top{display:flex;align-items:center;gap:12px}
+  .subj .ring{--size:62px;--gap:6px}
+  .subj-info{min-width:0;flex:1}
+  .subj-info h3{margin:0;font-size:12.8px;line-height:1.28;letter-spacing:-.1px;font-weight:700}
+  .subj-info h3 em{
+    font-style:normal;font-size:9.5px;font-weight:800;color:var(--muted);background:var(--line-2);
+    padding:2px 5px;border-radius:5px;letter-spacing:.04em;
+    max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none;
+  }
+  .subj-info p{margin:2px 0 0;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .teacher{
+    margin:11px 0 0;font-size:10.5px;color:var(--ink-2);font-weight:600;line-height:1.35;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:14px;
+  }
+  .subj-foot{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    margin-top:12px;padding-top:11px;border-top:1px dashed var(--line);
+  }
+  .bunk{font-size:11.5px;color:var(--muted);font-weight:600}
+  .bunk b{font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums;margin-right:1px}
+  .bunk b.ok{color:var(--ok)}
+  .bunk b.zero{color:var(--warn)}
+  .tag{font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:7px}
+  .tag.ok{background:var(--ok-soft);color:var(--ok)}
+  .tag.bad{background:var(--bad-soft);color:var(--bad)}
+  .tag.mid{background:var(--warn-soft);color:var(--warn)}
+
+  /* ---------- today ---------- */
+  .today{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .today-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line-2);gap:10px;flex-wrap:wrap}
+  .today-head .t{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .today-head .d{font-size:11.5px;color:var(--muted)}
+  .row{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid var(--line-2)}
+  .row:last-child{border-bottom:0}
+  .row .time{font-size:11px;color:var(--muted);font-weight:700;width:52px;flex:none;font-variant-numeric:tabular-nums}
+  .row .cl{width:3px;height:26px;border-radius:99px;background:var(--c);flex:none}
+  .row .name{flex:1;min-width:0;font-size:13.5px;font-weight:600}
+  .row .name small{display:block;font-size:10.5px;color:var(--muted);font-weight:600;letter-spacing:.03em}
+  .toggle{display:flex;gap:5px;flex:none}
+  .btn{
+    border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 10px;font:inherit;font-size:11.5px;
+    font-weight:700;cursor:pointer;color:var(--ink-2);transition:.14s;
+  }
+  .btn:hover{border-color:#cfd3da;background:#fafafa}
+  .btn.on-ok{background:var(--ok);border-color:var(--ok);color:#fff}
+  .btn.on-bad{background:var(--bad);border-color:var(--bad);color:#fff}
+  .btn.ghost{background:transparent}
+  .empty{padding:26px 16px;text-align:center;color:var(--muted);font-size:12.5px}
+
+  /* ---------- plan ---------- */
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);
+    border-radius:10px;padding:6px 10px;font-size:11.5px;font-weight:700;color:var(--ink-2);box-shadow:var(--shadow);
+  }
+  .chip i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  .chip.dim{opacity:.55;box-shadow:none}
+  .note{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5}
+
+  /* ---------- calendar ---------- */
+  .months{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:14px}
+  .month{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:13px;box-shadow:var(--shadow)}
+  .month h4{margin:2px 0 9px;font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2)}
+  .dow,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+  .dow span{text-align:center;font-size:9.5px;font-weight:800;color:#9aa1ad;padding-bottom:4px}
+  .day{
+    position:relative;aspect-ratio:1;border-radius:9px;border:1px solid transparent;background:#fbfbfc;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;
+    font-size:11.5px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums;
+  }
+  .day.out{background:transparent;cursor:default;color:#c9ced6}
+  .day.has:hover{border-color:#cfd3da}
+  .day.today{box-shadow:inset 0 0 0 2px var(--accent)}
+  .day.allok{background:var(--ok-soft);color:#0b6b3c}
+  .day.anybad{background:var(--bad-soft);color:#a30f31}
+  .day.holiday{background:repeating-linear-gradient(45deg,#f4f5f7,#f4f5f7 4px,#eceef1 4px,#eceef1 8px);color:#9aa1ad}
+  .dots{display:flex;gap:2px;height:4px;align-items:center}
+  .dots i{width:4px;height:4px;border-radius:50%;background:var(--c)}
+  .dots i.miss{background:#fff;box-shadow:inset 0 0 0 1.5px var(--c)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:12px;padding:0 2px}
+  .legend b{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  /* ---------- milestones ---------- */
+  .ms{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+  .ms div{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:10px 12px;box-shadow:var(--shadow)}
+  .ms b{display:block;font-size:11.5px}
+  .ms span{font-size:10.5px;color:var(--muted)}
+
+  /* ---------- checklist ---------- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .ck-head{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;
+    background:#fbfbfc;border-bottom:1px solid var(--line-2);flex-wrap:wrap;
+  }
+  .ck-head .l{font-size:12px;font-weight:700;color:var(--ink-2)}
+  .ck-head .l small{display:block;font-weight:600;font-size:10.5px;color:var(--muted);letter-spacing:.02em}
+  .ck-head .r{font-size:11.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+  .ck{display:flex;align-items:center;gap:11px;padding:10px 15px;border-bottom:1px solid var(--line-2);cursor:pointer;transition:background .12s}
+  .ck:last-child{border-bottom:0}
+  .ck:hover{background:#fafbfc}
+  .tick{
+    width:21px;height:21px;border-radius:7px;border:1.5px solid #ccd3dd;background:#fff;flex:none;
+    display:grid;place-items:center;font-size:12px;font-weight:900;color:transparent;cursor:pointer;transition:.14s;
+  }
+  .ck.done .tick{background:var(--ok);border-color:var(--ok);color:#fff}
+  .ck-name{flex:1;min-width:0;font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px}
+  .ck-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ck-name em{font-style:normal;font-size:9.5px;font-weight:800;color:var(--muted);background:var(--line-2);padding:2px 5px;border-radius:5px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ck-name i{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
+  .ck-meta{font-size:10.5px;color:var(--muted);font-weight:600;text-align:right;white-space:nowrap}
+  .ck-meta b{display:block;font-size:11.5px;color:var(--ink-2)}
+  .ck-pct{width:46px;text-align:right;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;flex:none}
+  .ck.done .ck-name,.ck.done .ck-pct{opacity:.5}
+
+  /* ---------- timetable ---------- */
+  .tt-wrap{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);overflow-x:auto;
+  }
+  .tt{width:100%;border-collapse:collapse;min-width:760px;font-size:12px}
+  .tt th,.tt td{border:1px solid var(--line-2);padding:7px 8px;vertical-align:top;text-align:left}
+  .tt thead th{background:#fbfbfc;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:800}
+  .tt thead th b{display:block;font-size:10.5px;color:var(--ink-2);letter-spacing:0;text-transform:none}
+  .tt .dayc{
+    background:#fbfbfc;font-weight:800;font-size:10.5px;letter-spacing:.06em;color:var(--muted);
+    text-align:center;white-space:nowrap;width:52px;
+  }
+  .tt tbody tr.now .dayc{background:var(--accent);color:#fff}
+  .tt tbody tr.now td{background:#fafaff}
+  .tt .cell b{display:block;font-size:11.5px;font-weight:700;line-height:1.25;letter-spacing:-.1px}
+  .tt .cell span{display:block;font-size:10px;color:var(--muted);margin-top:2px;font-weight:600}
+  .tt .cell .dotc{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--c);margin-right:5px;vertical-align:1px}
+  .tt .brk{
+    background:repeating-linear-gradient(45deg,#fafbfc,#fafbfc 5px,#f3f5f8 5px,#f3f5f8 10px);
+    text-align:center;vertical-align:middle;color:#9aa1ad;font-size:9.5px;font-weight:800;
+    letter-spacing:.1em;text-transform:uppercase;width:34px;padding:0
+  }
+  .tt .lab{cursor:default}
+  .tt .labrow{
+    display:flex;align-items:center;gap:5px;font-size:10.5px;padding:2px 5px;border-radius:6px;margin-bottom:3px;
+    color:var(--ink-2);font-weight:600;white-space:nowrap;
+  }
+  .tt .labrow:last-child{margin-bottom:0}
+  .tt .labrow em{
+    font-style:normal;font-size:9px;font-weight:800;background:var(--line-2);color:var(--muted);
+    padding:1px 4px;border-radius:4px;flex:none;
+  }
+  .tt .labrow.mine{background:#eef2ff;color:#3730a3;box-shadow:inset 0 0 0 1px #c7d2fe}
+  .tt .labrow.mine em{background:var(--accent);color:#fff}
+  .tt .labrow .rm{margin-left:auto;font-size:9.5px;color:var(--muted);font-weight:800}
+  .tt .sch{margin:0;padding:10px 14px 12px;font-size:10.5px;color:var(--muted);border-top:1px solid var(--line-2);display:flex;gap:14px;flex-wrap:wrap}
+  .tt .sch b{color:var(--ink-2)}
+  .names-grid{display:grid;gap:9px}
+  .names-grid label{display:block;font-size:11px;font-weight:700;color:var(--ink-2)}
+  .names-grid label small{display:block;font-weight:600;color:var(--muted);font-size:10px;margin-bottom:3px}
+
+  /* ---------- footer ---------- */
+  footer{margin-top:8px;font-size:11.5px;color:var(--muted);line-height:1.6}
+  footer .r{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .link{border:0;background:none;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:2px}
+
+  /* ---------- modal ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(9,12,20,.5);backdrop-filter:blur(3px);
+    display:none;align-items:center;justify-content:center;padding:18px;z-index:50;
+  }
+  .overlay.show{display:flex}
+  .modal{
+    background:var(--card);border-radius:20px;width:100%;max-width:430px;max-height:88vh;overflow:auto;
+    box-shadow:0 40px 80px -30px rgba(0,0,0,.6);animation:pop .18s ease;
+  }
+  @keyframes pop{from{transform:scale(.97);opacity:.6}to{transform:scale(1);opacity:1}}
+  .modal-head{display:flex;align-items:flex-start;justify-content:space-between;padding:16px 16px 10px;gap:10px}
+  .modal-head h3{margin:0;font-size:15px;letter-spacing:-.2px}
+  .modal-head p{margin:2px 0 0;font-size:11.5px;color:var(--muted)}
+  .modal-head .x{border:0;background:var(--line-2);width:28px;height:28px;border-radius:9px;cursor:pointer;font-size:15px;color:var(--muted);line-height:1}
+  .modal-body{padding:0 16px 16px}
+  .impact{margin-top:12px;border-top:1px dashed var(--line);padding-top:11px}
+  .impact h5{margin:0 0 7px;font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+  .imp-row{display:flex;justify-content:space-between;font-size:11.5px;padding:3px 0;font-variant-numeric:tabular-nums}
+  .imp-row span:last-child{font-weight:700}
+  .imp-row .down{color:var(--bad)}
+  .modal-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
+  .modal-actions .btn{flex:1;min-width:110px;text-align:center;padding:9px 10px}
+
+  @media (max-width:760px){
+    body{padding:16px 13px 56px}
+    .hero{grid-template-columns:1fr;padding:20px}
+    .hero-rings{justify-content:space-around}
+    .num-block b{font-size:44px}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .subj .ring{--size:54px}
+    .row .time{width:46px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="brand">
+      <div class="mark">A³</div>
+      <div>
+        <h1>Attendance Tracker</h1>
+        <p>AISSMS IOIT · SY A (AI&amp;DS) · Sem II · 2026-27 · Batch <b id="batchLabel" style="color:var(--ink-2)">SA1</b></p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <label class="batch">Batch
+        <select id="batch">
+          <option value="SA1">SA1</option>
+          <option value="SA2">SA2</option>
+          <option value="SA3">SA3</option>
+        </select>
+      </label>
+      <button class="icon-btn" id="btnSync" title="Cloud sync">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A4 4 0 1 0 8 8a4 4 0 0 0-1 7.87"/><path d="M6 18h12a3 3 0 0 0 0-6"/></svg>
+        <span class="dot"></span>
+      </button>
+      <button class="icon-btn" id="btnBackup" title="Backup / restore data">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Safe bunk budget · rest of semester</div>
+      <div class="hero-nums">
+        <div class="num-block"><b id="hTheory">0</b><span>theory lectures</span></div>
+        <div class="num-block"><b id="hLab">0</b><span>lab sessions</span></div>
+      </div>
+      <div class="hero-sub" id="hDays"></div>
+      <div class="timeline">
+        <div class="bar"><div class="fill" id="hFill" style="width:0%"></div></div>
+        <div class="leg"><span id="hStart"></span><span id="hEnd"></span></div>
+      </div>
+    </div>
+    <div class="hero-right">
+      <div class="hero-rings">
+        <div class="hring">
+          <div class="ring" id="ringAll" style="--c:#f5b942;--p:0"><span id="ringAllTxt">–</span></div>
+          <small>Overall</small>
+        </div>
+        <div class="hring">
+          <div class="ring" id="ringTheory" style="--c:#818cf8;--p:0"><span id="ringTheoryTxt">–</span></div>
+          <small>Theory</small>
+        </div>
+        <div class="hring">
+          <div class="ring" id="ringLab" style="--c:#34d399;--p:0"><span id="ringLabTxt">–</span></div>
+          <small>Practical</small>
+        </div>
+      </div>
+      <div class="hero-calc" id="heroCalc"></div>
+    </div>
+  </section>
+
+  <!-- KPI -->
+  <section class="kpis">
+    <div class="kpi"><div class="lab">Teaching days left</div><div class="val" id="kDays">–</div><div class="sub" id="kDaysSub"></div></div>
+    <div class="kpi"><div class="lab">Theory marked</div><div class="val" id="kTh">–</div><div class="sub" id="kThSub"></div></div>
+    <div class="kpi"><div class="lab">Practical marked</div><div class="val" id="kPr">–</div><div class="sub" id="kPrSub"></div></div>
+    <div class="kpi"><div class="lab">Next deadline</div><div class="val" id="kDl">–</div><div class="sub" id="kDlSub"></div></div>
+  </section>
+
+  <!-- TODAY -->
+  <div class="sec-head">
+    <h2>Today</h2>
+    <span class="hint" id="todayHint"></span>
+  </div>
+  <section class="today" id="todayCard"></section>
+
+  <!-- TIMETABLE -->
+  <div class="sec-head">
+    <h2>Class timetable · SY A (AI&amp;DS)</h2>
+    <span class="hint"><button class="link" id="btnNames">Edit teacher names</button></span>
+  </div>
+  <section class="tt-wrap" id="timetable"></section>
+
+  <!-- THEORY -->
+  <div class="sec-head">
+    <h2>Theory · 75% needed</h2>
+    <span class="hint">per subject</span>
+  </div>
+  <section class="grid theory" id="theoryGrid"></section>
+
+  <!-- PRACTICAL -->
+  <div class="sec-head">
+    <h2>Practical · 75% needed</h2>
+    <span class="hint">per lab</span>
+  </div>
+  <section class="grid practical" id="practicalGrid"></section>
+
+  <!-- CHECKLIST -->
+  <div class="sec-head">
+    <h2>Attendance checklist</h2>
+    <span class="hint" id="checkHint"></span>
+  </div>
+  <section class="card" id="checkList"></section>
+
+  <!-- PLAN -->
+  <div class="sec-head">
+    <h2>Days you can bunk</h2>
+    <span class="hint" id="planHint"></span>
+  </div>
+  <section id="planBox"></section>
+
+  <!-- CALENDAR -->
+  <div class="sec-head">
+    <h2>Semester calendar</h2>
+    <span class="hint">tap a day to mark it</span>
+  </div>
+  <section class="months" id="months"></section>
+  <div class="legend">
+    <span><b style="background:#e7f7ee"></b>all present</span>
+    <span><b style="background:#fdecef"></b>something missed</span>
+    <span><b style="background:repeating-linear-gradient(45deg,#f4f5f7 0 3px,#eceef1 3px 6px)"></b>holiday / no class</span>
+    <span><b style="background:#fff;box-shadow:inset 0 0 0 2px #4f46e5"></b>today</span>
+  </div>
+
+  <!-- MILESTONES -->
+  <div class="sec-head"><h2>Dates that matter</h2></div>
+  <section class="ms">
+    <div><b>25 Feb 2027</b><span>Provisional detention list — stay above 75%</span></div>
+    <div><b>18 Mar 2027</b><span>Final detention list to exam section</span></div>
+    <div><b>19 Mar 2027</b><span>Last teaching day</span></div>
+    <div><b>27 Mar – 10 May</b><span>Practical / oral examinations</span></div>
+    <div><b>12 Apr – 5 May</b><span>End semester examinations</span></div>
+  </section>
+
+  <footer>
+    <strong>How the maths works.</strong> 75% attendance = you must attend at least <em>3 out of every 4</em> classes.
+    Safe skips left = ⌊(attended + remaining − 3 × already&nbsp;missed) ÷ 4⌋. Theory and practical are counted separately,
+    exactly as the college does. Labs are counted as one session per 2-hour slot.
+    <br><strong>Not counted:</strong> Friday library hour and MDM-II — they don't affect your attendance.
+    <br><strong>Overall</strong> on top = every marked class together (theory + practical) ÷ total marked. It's for reference only;
+    the college needs 75% in theory <em>and</em> practical separately, so watch the two rings, not just the big one.
+    <br>Unmarked past days are ignored (never guessed). Data stays in this browser only.
+    <div class="r">
+      <button class="link" id="btnExport">Export backup</button>
+      <button class="link" id="btnImport">Import</button>
+      <button class="link" id="btnReset">Reset everything</button>
+      <input type="file" id="fileIn" accept="application/json" hidden />
+    </div>
+    <div style="margin-top:10px;opacity:.75">Built from AISSMS IOIT academic calendar &amp; SY A (AI&amp;DS) even-term time-table w.e.f. 14-12-2026. Verify exam-week and holiday entries with your department notices.</div>
+  </footer>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <div><h3 id="mTitle"></h3><p id="mSub"></p></div>
+      <button class="x" id="mClose">✕</button>
+    </div>
+    <div class="modal-body" id="mBody"></div>
+  </div>
+</div>
+
+<!-- SYNC MODAL -->
+<div class="overlay" id="syncOverlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <div><h3>Cloud sync</h3><p>One tracker, two devices</p></div>
+      <button class="x" id="syncClose">✕</button>
+    </div>
+    <div class="modal-body" id="syncBody"></div>
+  </div>
+</div>
+
+<!-- NAMES MODAL -->
+<div class="overlay" id="namesOverlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <div><h3>Teacher names</h3><p>Your time-table prints only initials</p></div>
+      <button class="x" id="namesClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="names-grid" id="namesGrid"></div>
+      <div class="modal-actions">
+        <button class="btn primary" id="namesSave">Save names</button>
+        <button class="btn" id="namesClear">Clear</button>
+      </div>
+      <p class="note" style="margin-bottom:0">Type them once — they save on this device, sync to your phone, and show on the timetable and every card.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================
+   MODEL
+   ===================================================== */
+const START = '2026-12-14';
+const END   = '2027-03-19';
+
+const pad = n => String(n).padStart(2,'0');
+const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseIso = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const TODAY = isoOf(new Date());
+const DOW = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const DAYNAME = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTH = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const wdOf = iso => (parseIso(iso).getDay() + 6) % 7;   // 0 = Monday
+
+/* Theory periods per weekday (Mon..Fri). Library hour + counselling are not graded. */
+const THEORY = {
+  0: [['08:15','PM'],['09:15','CC'],['13:15','DSDE'],['14:15','AT']],
+  1: [['08:15','DSDE'],['09:15','CC'],['13:15','AI']],
+  2: [['08:15','AI'],['09:15','DSDE'],['13:15','AI']],
+  3: [['08:15','PM'],['09:15','CC'],['14:15','AT']],
+  4: [['08:15','AT']]
+};
+
+/* 10:30–12:30 lab slot, per batch, Mon..Fri — exactly as the college table prints it */
+const LAB_ROW = [
+  [['SA1','BAT','412'], ['SA2','CCL','403'], ['SA3','AIL','402']],
+  [['SA1','AIL','402'], ['SA2','BAT','412'], ['SA3','CCL','403']],
+  [['SA1','CCL','403'], ['SA2','AIL','402'], ['SA3','BAT','412']],
+  [['SA1','BAT','412'], ['SA2','DDE','403'], ['SA3','DDE','402']],
+  [['SA1','DDE','403'], ['SA2','BAT','412'], ['SA3','BAT','402']]
+];
+const LAB = LAB_ROW.map(row => Object.fromEntries(row.map(([b,k]) => [b, k])));
+const LAB_ROOM = LAB_ROW.map(row => Object.fromEntries(row.map(([b,k,r]) => [b, r])));
+
+/* Initials printed on the time-table → the teachers behind them */
+const STAFF_NAMES = {
+  AAV: 'Mrs. Aparna A. Veer',
+  SDK: 'Mr. Satish D. Kale',
+  RSM: 'Mrs. Rakhi S. Meshram',
+  PSG: 'Dr. Prajwal Sopan Gaikwad',
+  BJG: 'Mrs. Bhagyashree J. Gore',
+  DSZ: 'Dr. D. S. Zingade',
+  PDB: 'Dr. Pradnya D. Bormane',
+  SSS: 'Dr. Shagufta Mohammad Sayeed Sheikh',
+  KDS: 'Prof. Kalpana Dipak Sonval',
+  DRP: 'DRP'
+};
+function fullStaff(s){
+  return String(s).split('/').map(x => STAFF_NAMES[x.trim()] || x.trim()).join(' / ');
+}
+
+const SUBJ = {
+  PM  : { label:'PM',      full:'Project Management',                code:'ADEMC401', staff:'AAV', kind:'theory',    c:'#8b5cf6' },
+  CC  : { label:'CC',      full:'Cloud Computing',                   code:'ADPCC404', staff:'SDK', kind:'theory',    c:'#2563eb' },
+  DSDE: { label:'DSDE',    full:'Data Systems & Data Engineering',   code:'ADPCC405', staff:'RSM', kind:'theory',    c:'#059669' },
+  AT  : { label:'AT',      full:'Automata Theory',                   code:'ADPCC403', staff:'PSG', kind:'theory',    c:'#ea580c' },
+  AI  : { label:'AI',      full:'Artificial Intelligence',           code:'ADPCC402', staff:'BJG', kind:'theory',    c:'#db2777' },
+  BAT : { label:'BAT Lab', full:'Business Analytics Tools Lab',      code:'ADVSE406', staff:'PDB / KDS', kind:'practical', c:'#0d9488' },
+  CCL : { label:'CC Lab',  full:'Cloud Computing Lab',               code:'ADPCC409', staff:'SDK', kind:'practical', c:'#3b82f6' },
+  AIL : { label:'AI Lab',  full:'Artificial Intelligence Lab',       code:'ADPCC408', staff:'BJG / DSZ', kind:'practical', c:'#ec4899' },
+  DDE : { label:'DDE Lab', full:'Data Systems & Data Engineering Lab', code:'ADPCC409', staff:'SSS / RSM', kind:'practical', c:'#f59e0b' }
+};
+
+const DEFAULT_HOLIDAYS = {
+  '2027-01-26': true,                                   // Republic Day
+  '2027-02-22': true, '2027-02-23': true, '2027-02-24': true,
+  '2027-02-25': true, '2027-02-26': true, '2027-02-27': true  // In-sem II evaluation
+};
+
+const KEY = 'aiids.attendance.v1';
+
+let state = load();
+let openIso = null;
+
+function defaults(){
+  return {
+    v:2, batch:'SA1',
+    marks:{}, holidays:{...DEFAULT_HOLIDAYS}, check:{},
+    ts:{}, hts:{}, cts:{},              // per-change timestamps (for merging devices)
+    names:{}, namesTs:0,                // full teacher names (typed once by you)
+    token:'', gistId:'', auto:false, lastSync:0
+  };
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw) return defaults();
+    const s = JSON.parse(raw);
+    return {
+      v:2,
+      batch: s.batch || 'SA1',
+      marks: s.marks || {},
+      holidays: s.holidays || { ...DEFAULT_HOLIDAYS },
+      check: s.check || {},
+      ts: s.ts || {}, hts: s.hts || {}, cts: s.cts || {},
+      names: s.names || {}, namesTs: s.namesTs || 0,
+      token: s.token || '', gistId: s.gistId || '', auto: !!s.auto, lastSync: s.lastSync || 0
+    };
+  }catch(e){ return defaults(); }
+}
+/* full teacher name: your edit first, else the time-table initial expanded */
+function teacherOf(k){ return (state.names[k] || '').trim() || fullStaff(SUBJ[k].staff); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+
+/* =====================================================
+   SCHEDULE HELPERS
+   ===================================================== */
+function dateRange(a,b){
+  const out = []; let d = parseIso(a), e = parseIso(b);
+  while(d <= e){ out.push(isoOf(d)); d = new Date(d.getFullYear(), d.getMonth(), d.getDate()+1); }
+  return out;
+}
+const ALL_DATES = dateRange(START, END);
+
+function sessionsFor(iso){
+  const wd = wdOf(iso);
+  if(wd > 4) return [];
+  const out = [];
+  for(const [t,k] of THEORY[wd]) out.push({ id:'T'+t, key:k, time:t, lab:false });
+  const labKey = LAB[wd][state.batch];
+  if(labKey) out.push({ id:'L', key:labKey, time:'10:30', lab:true });
+  return out.sort((a,b)=> a.time.localeCompare(b.time));
+}
+function isTeachingDay(iso){
+  return wdOf(iso) < 5 && !state.holidays[iso] && sessionsFor(iso).length > 0;
+}
+function markOf(iso,id){ return (state.marks[iso]||{})[id]; }
+function setMark(iso,id,v){
+  if(!state.marks[iso]) state.marks[iso] = {};
+  if(v === null) delete state.marks[iso][id];
+  else state.marks[iso][id] = v;
+  if(!Object.keys(state.marks[iso]).length) delete state.marks[iso];
+  state.ts[iso + '|' + id] = Date.now();   // remember when, so devices can merge
+  save();
+  queueAutoSync();
+}
+
+/* =====================================================
+   STATS
+   ===================================================== */
+function computeStats(){
+  const s = {};
+  for(const k in SUBJ) s[k] = { a:0, m:0, R:0 };
+  for(const iso of ALL_DATES){
+    if(state.holidays[iso]) continue;
+    const mk = state.marks[iso] || {};
+    for(const x of sessionsFor(iso)){
+      const st = s[x.key]; if(!st) continue;
+      const v = mk[x.id];
+      if(v === 1) st.a++;
+      else if(v === 0) st.m++;
+      else if(iso >= TODAY) st.R++;
+    }
+  }
+  for(const k in s){
+    const st = s[k];
+    st.marked = st.a + st.m;
+    st.pct = st.marked ? st.a / st.marked : null;
+    st.budget = Math.max(0, Math.floor((st.a + st.R - 3*st.m) / 4));
+    st.need = Math.max(0, 3*st.m - st.a);
+    st.total = st.a + st.m + st.R;
+  }
+  return s;
+}
+function agg(stats, kind){
+  let a=0,m=0,R=0,budget=0;
+  for(const k in SUBJ) if(SUBJ[k].kind === kind){ a+=stats[k].a; m+=stats[k].m; R+=stats[k].R; budget+=stats[k].budget; }
+  return { a, m, R, budget, marked:a+m, pct:(a+m)? a/(a+m) : null };
+}
+
+/* Max full days you can skip, keeping every subject >= 75%.
+   Greedy: cheapest days first (fewest classes). */
+function planBunkDays(stats){
+  const budget = {};
+  for(const k in SUBJ) budget[k] = stats[k].budget;
+
+  const cands = ALL_DATES.filter(iso => {
+    if(iso < TODAY) return false;
+    if(state.holidays[iso]) return false;
+    const ses = sessionsFor(iso);
+    if(!ses.length) return false;
+    return ses.every(x => markOf(iso,x.id) === undefined);
+  });
+
+  const cost = iso => sessionsFor(iso).length;
+  cands.sort((a,b)=> cost(a)-cost(b) || a.localeCompare(b));
+
+  const picked = [];
+  for(const iso of cands){
+    const need = {};
+    for(const x of sessionsFor(iso)) need[x.key] = (need[x.key]||0) + 1;
+    let ok = true;
+    for(const k in need) if(need[k] > (budget[k]||0)){ ok = false; break; }
+    if(!ok) continue;
+    for(const k in need) budget[k] -= need[k];
+    picked.push(iso);
+  }
+  return picked.sort();
+}
+
+/* Preview: projected final % if this whole day is skipped (and everything else is attended) */
+function previewSkip(iso, stats){
+  const add = {};
+  for(const x of sessionsFor(iso)){
+    if(markOf(iso, x.id) !== undefined) continue;   // already decided
+    add[x.key] = (add[x.key] || 0) + 1;
+  }
+  const rows = [];
+  for(const k in add){
+    const st = stats[k];
+    const T = st.a + st.m + st.R;
+    if(!T) continue;
+    const base  = (st.a + st.R) / T;
+    const after = (st.a + st.R - add[k]) / T;
+    rows.push({ k, base, after, bad: after < 0.75 });
+  }
+  return rows;
+}
+
+/* =====================================================
+   RENDER HELPERS
+   ===================================================== */
+const $ = id => document.getElementById(id);
+const pctTxt = p => p === null ? '–' : Math.round(p*100) + '%';
+
+function ringHTML(pct, color, size, label){
+  const p = pct === null ? 0 : Math.round(pct*100);
+  return `<div class="ring" style="--p:${pct===null?0:p};--c:${color};${size?`--size:${size}px`:''}"><span>${label ?? pctTxt(pct)}</span></div>`;
+}
+
+function fmtShort(iso){
+  const d = parseIso(iso);
+  return `${DAYNAME[d.getDay()]} ${d.getDate()} ${MONTH[d.getMonth()].slice(0,3)}`;
+}
+function fmtLong(iso){
+  const d = parseIso(iso);
+  return `${DAYNAME[d.getDay()]}, ${d.getDate()} ${MONTH[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/* =====================================================
+   RENDER: HERO + KPI
+   ===================================================== */
+function renderHero(stats){
+  const th = agg(stats,'theory');
+  const pr = agg(stats,'practical');
+  const plan = planBunkDays(stats);
+
+  $('hTheory').textContent = th.budget;
+  $('hLab').textContent = pr.budget;
+
+  const sub = $('hDays');
+  if(plan.length){
+    sub.innerHTML = `<span class="pill ok">${plan.length} full day${plan.length>1?'s':''} off</span> <span style="opacity:.75">if you attend everything else</span>`;
+  }else{
+    sub.innerHTML = `<span class="pill bad">no full days to spare</span> <span style="opacity:.75">attend every class to stay safe</span>`;
+  }
+
+  $('ringTheory').style.setProperty('--p', th.pct === null ? 0 : Math.round(th.pct*100));
+  $('ringTheoryTxt').textContent = pctTxt(th.pct);
+  $('ringLab').style.setProperty('--p', pr.pct === null ? 0 : Math.round(pr.pct*100));
+  $('ringLabTxt').textContent = pctTxt(pr.pct);
+
+  // ---- overall = every marked class, theory + practical ----
+  const allA = th.a + pr.a;
+  const allM = th.m + pr.m;
+  const allT = allA + allM;
+  const overall = allT ? allA / allT : null;
+
+  const tint = (p, dflt) => (p !== null && p < 0.75) ? '#fb7185' : dflt;
+  $('ringAll').style.setProperty('--p', overall === null ? 0 : Math.round(overall*100));
+  $('ringAll').style.setProperty('--c', tint(overall, '#f5b942'));
+  $('ringAllTxt').textContent = pctTxt(overall);
+  $('ringTheory').style.setProperty('--c', tint(th.pct, '#818cf8'));
+  $('ringLab').style.setProperty('--c', tint(pr.pct, '#34d399'));
+
+  $('heroCalc').innerHTML = overall === null
+    ? `Overall<span class="op">:</span> nothing marked yet`
+    : `<b>${allA}</b><span class="op">÷</span><b>${allT}</b> marked<span class="op">=</span><b>${Math.round(overall*100)}%</b><br>
+       theory ${th.a}/${th.marked || 0} · practical ${pr.a}/${pr.marked || 0}`;
+
+  // progress along the semester
+  const total = ALL_DATES.length;
+  const elapsed = ALL_DATES.filter(d => d < TODAY).length;
+  const p = Math.min(100, Math.round(elapsed/total*100));
+  $('hFill').style.width = p + '%';
+  $('hStart').textContent = '14 Dec 2026';
+  $('hEnd').textContent = '19 Mar 2027';
+}
+
+function renderKPI(stats){
+  const th = agg(stats,'theory'), pr = agg(stats,'practical');
+
+  const left = ALL_DATES.filter(iso => iso >= TODAY && isTeachingDay(iso) &&
+      sessionsFor(iso).some(x => markOf(iso,x.id) === undefined)).length;
+  $('kDays').textContent = left;
+  $('kDaysSub').textContent = 'until 19 Mar 2027';
+
+  $('kTh').textContent = th.marked;
+  $('kThSub').textContent = `${th.a} attended · ${th.m} missed`;
+
+  $('kPr').textContent = pr.marked;
+  $('kPrSub').textContent = `${pr.a} attended · ${pr.m} missed`;
+
+  // next milestone
+  const ms = [
+    ['2027-02-25','Provisional detention list'],
+    ['2027-03-18','Final detention list'],
+    ['2027-03-19','Last teaching day'],
+    ['2027-03-27','Practical exams begin'],
+    ['2027-04-12','End-sem exams begin']
+  ];
+  const nxt = ms.find(m => m[0] >= TODAY) || ms[ms.length-1];
+  const days = Math.round((parseIso(nxt[0]) - parseIso(TODAY)) / 86400000);
+  $('kDl').textContent = days > 0 ? days + 'd' : 'now';
+  $('kDlSub').textContent = nxt[1];
+}
+
+/* =====================================================
+   RENDER: TODAY
+   ===================================================== */
+function renderToday(){
+  const card = $('todayCard');
+  const hint = $('todayHint');
+
+  let iso = TODAY;
+  if(iso < START) iso = START;
+  if(iso > END)   iso = END;
+
+  const ses = sessionsFor(iso);
+  const isToday = iso === TODAY;
+
+  hint.textContent = isToday ? fmtLong(iso) : (iso < TODAY ? 'semester over' : 'starts ' + fmtShort(iso));
+
+  if(!ses.length || state.holidays[iso]){
+    card.innerHTML = `<div class="empty">No classes on ${fmtLong(iso)}. ${state.holidays[iso] ? 'Marked as holiday.' : 'Weekend.'}</div>`;
+    return;
+  }
+
+  const rows = ses.map(x => {
+    const v = markOf(iso,x.id);
+    const s = SUBJ[x.key];
+    return `<div class="row" style="--c:${s.c}">
+      <div class="time">${x.time}</div>
+      <div class="cl"></div>
+      <div class="name">${s.full}<small>${x.lab ? 'PRACTICAL · 2 hr' : 'THEORY'} · ${teacherOf(x.key)}</small></div>
+      <div class="toggle">
+        <button class="btn ${v===1?'on-ok':''}" data-mark="1" data-iso="${iso}" data-id="${x.id}">Present</button>
+        <button class="btn ${v===0?'on-bad':''}" data-mark="0" data-iso="${iso}" data-id="${x.id}">Absent</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  const anyUnmarked = ses.some(x => markOf(iso,x.id) === undefined);
+
+  card.innerHTML = `
+    <div class="today-head">
+      <div class="t">${isToday ? 'Your classes today' : 'First day'}<span class="d">${fmtShort(iso)}</span></div>
+      ${anyUnmarked ? `<div style="display:flex;gap:6px">
+        <button class="btn" data-all="1" data-iso="${iso}">All present</button>
+        <button class="btn" data-all="0" data-iso="${iso}">All absent</button>
+      </div>` : `<span class="tag ok">all marked</span>`}
+    </div>
+    ${rows}`;
+}
+
+/* =====================================================
+   RENDER: SUBJECT CARDS
+   ===================================================== */
+function subjectCard(k, st){
+  const s = SUBJ[k];
+  const pct = st.pct;
+  let tag;
+  if(pct === null) tag = `<span class="tag mid">not marked</span>`;
+  else if(pct >= 0.75) tag = `<span class="tag ok">safe</span>`;
+  else tag = `<span class="tag bad">${Math.round((0.75-pct)*100)}% short</span>`;
+
+  const unit = s.kind === 'theory' ? 'lecture' : 'lab';
+  const foot = pct !== null && pct < 0.75
+    ? `<div class="bunk">attend next <b class="zero">${st.need}</b> ${unit}${st.need>1?'s':''}</div>`
+    : `<div class="bunk">can bunk <b class="${st.budget>0?'ok':'zero'}">${st.budget}</b> ${unit}${st.budget===1?'':'s'}</div>`;
+
+  return `<article class="subj" style="--c:${s.c}">
+    <div class="subj-top">
+      ${ringHTML(pct, s.c, null, pctTxt(pct))}
+      <div class="subj-info">
+        <h3>${s.full}</h3>
+        <p>${st.a} / ${st.marked || 0} attended${st.marked ? '' : ' · none yet'}</p>
+      </div>
+    </div>
+    <p class="teacher" title="${teacherOf(k)}">${teacherOf(k)}</p>
+    <div class="subj-foot">${foot}${tag}</div>
+  </article>`;
+}
+
+function renderSubjects(stats){
+  $('theoryGrid').innerHTML = Object.keys(SUBJ)
+    .filter(k => SUBJ[k].kind === 'theory')
+    .map(k => subjectCard(k, stats[k])).join('');
+  $('practicalGrid').innerHTML = Object.keys(SUBJ)
+    .filter(k => SUBJ[k].kind === 'practical')
+    .map(k => subjectCard(k, stats[k])).join('');
+}
+
+/* =====================================================
+   RENDER: TIMETABLE
+   ===================================================== */
+function renderTimetable(){
+  const times = ['08:15','09:15'];
+  const rows = [];
+
+  const head = `<thead><tr>
+      <th class="dayc" style="background:#fff;border-color:transparent"></th>
+      <th><b>8:15 – 9:15</b>Slot 1</th>
+      <th><b>9:15 – 10:15</b>Slot 2</th>
+      <th><b>10:30 – 12:30</b>Lab · 2 hrs</th>
+      <th><b>1:15 – 2:15</b>Slot 3</th>
+      <th><b>2:15 – 3:15</b>Slot 4</th>
+    </tr></thead>`;
+
+  for(let wd=0; wd<5; wd++){
+    const t = Object.fromEntries(THEORY[wd]);
+    const misc = wd === 4 ? { '09:15':'Library hour', '14:15':'All-batch counselling' } : {};
+    const theoryCell = time => {
+      const k = t[time];
+      if(!k){
+        const m = misc[time];
+        return m ? `<td><div class="cell"><b style="color:#9aa1ad;font-weight:600">${m}</b>
+          <span style="font-size:9.5px">not counted</span></div></td>` : `<td></td>`;
+      }
+      const s = SUBJ[k];
+      return `<td><div class="cell" style="--c:${s.c}">
+        <b><span class="dotc"></span>${s.full}</b>
+        <span>${teacherOf(k)} · Room 405</span></div></td>`;
+    };
+
+    const labRow = LAB_ROW[wd].map(([b,k,r]) => {
+      const s = SUBJ[k];
+      return `<div class="labrow ${b===state.batch?'mine':''}">
+        <em>${b}</em><span>${s.full}</span><span class="rm">${r}</span></div>`;
+    }).join('');
+
+    const isTodayRow = TODAY >= START && TODAY <= END && wdOf(TODAY) === wd;
+
+    rows.push(`<tr class="${isTodayRow?'now':''}">
+      <td class="dayc">${DOW[wd].toUpperCase()}</td>
+      ${theoryCell('08:15')}
+      ${theoryCell('09:15')}
+      <td class="lab">${labRow}</td>
+      ${theoryCell('13:15')}
+      ${theoryCell('14:15')}
+    </tr>`);
+  }
+
+  $('timetable').innerHTML = `<table class="tt">${head}<tbody>${rows.join('')}</tbody></table>
+    <p class="sch">
+      <span><b>Class:</b> SY A (AI&amp;DS)</span>
+      <span><b>Term:</b> Even · Sem II · 2026-27</span>
+      <span><b>w.e.f.:</b> 14 Dec 2026</span>
+      <span><b>Your batch:</b> ${state.batch}</span>
+      <span><b>Break:</b> 10:15–10:30 tea · 12:30–1:15 lunch</span>
+    </p>`;
+}
+
+/* =====================================================
+   RENDER: CHECKLIST
+   ===================================================== */
+function weeklyCount(k){
+  let n = 0;
+  for(let wd=0; wd<5; wd++){
+    for(const [,key] of THEORY[wd]) if(key === k) n++;
+    if(LAB[wd][state.batch] === k) n++;
+  }
+  return n;
+}
+
+function renderChecklist(stats){
+  const keys = Object.keys(SUBJ);
+  const done = keys.filter(k => state.check[k]).length;
+  let A = 0, M = 0;
+  keys.forEach(k => { A += stats[k].a; M += stats[k].m; });
+  const overall = (A+M) ? A/(A+M) : null;
+
+  $('checkHint').textContent = `${done} of ${keys.length} checked`;
+
+  const head = `<div class="ck-head">
+      <div class="l">Every subject that counts toward your overall attendance
+        <small>Tap a row once you've verified it on the portal</small></div>
+      <div class="r">Overall <span style="color:var(--ink)">${pctTxt(overall)}</span> · ${done}/${keys.length}</div>
+    </div>`;
+
+  const rows = keys.map(k => {
+    const s = SUBJ[k], st = stats[k], p = st.pct;
+    const col = p === null ? '#9aa1ad' : (p >= 0.75 ? 'var(--ok)' : 'var(--bad)');
+    return `<div class="ck ${state.check[k]?'done':''}" data-check="${k}" style="--c:${s.c}">
+      <span class="tick">✓</span>
+      <span class="ck-name"><i></i><span class="ck-t">${s.full}</span><em title="${teacherOf(k)}">${teacherOf(k)}</em></span>
+      <span class="ck-meta"><b>${weeklyCount(k)}/wk</b>${st.total} total</span>
+      <span class="ck-pct" style="color:${col}">${pctTxt(p)}</span>
+    </div>`;
+  }).join('');
+
+  $('checkList').innerHTML = head + rows;
+}
+
+/* =====================================================
+   RENDER: BUNK PLAN
+   ===================================================== */
+function renderPlan(stats){
+  const plan = planBunkDays(stats);
+  const box = $('planBox');
+  const hint = $('planHint');
+
+  if(!plan.length){
+    hint.textContent = 'no room under 75%';
+    box.innerHTML = `<div class="today"><div class="empty">No full day can be skipped without dropping a subject below 75%.<br>Bunk single lectures instead (see the subject cards).</div></div>`;
+    return;
+  }
+
+  hint.textContent = `${plan.length} day${plan.length>1?'s':''} · earliest first`;
+
+  const todayPos = ALL_DATES.indexOf(TODAY);
+  const html = plan.map(iso => {
+    const idx = ALL_DATES.indexOf(iso);
+    const away = idx - todayPos;
+    const ses = sessionsFor(iso);
+    const names = [...new Set(ses.map(x => SUBJ[x.key].label))].join(', ');
+    return `<div class="chip" title="${fmtLong(iso)} · ${names}">
+      <i></i>${fmtShort(iso)}<span style="font-weight:600;color:#9aa1ad">· in ${away}d</span>
+    </div>`;
+  }).join('');
+
+  box.innerHTML = `<div class="chips">${html}</div>
+    <p class="note">These are complete days off that keep <strong>every</strong> subject at or above 75%,
+    assuming you attend all other classes. Skipping more will push at least one subject under the line.
+    Use the calendar to double-check before you actually skip.</p>`;
+}
+
+/* =====================================================
+   RENDER: CALENDAR
+   ===================================================== */
+function renderCalendar(stats){
+  const months = {};
+  for(const iso of ALL_DATES){
+    const d = parseIso(iso);
+    const mk = `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+    (months[mk] = months[mk] || []).push(iso);
+  }
+
+  let html = '';
+  for(const mk in months){
+    const list = months[mk];
+    const first = parseIso(list[0]);
+    const [y,m] = mk.split('-').map(Number);
+    const offset = (new Date(y, m-1, 1).getDay() + 6) % 7;
+
+    let cells = '';
+    for(let i=0;i<offset;i++) cells += `<div class="day out"></div>`;
+
+    for(const iso of list){
+      const d = parseIso(iso);
+      const ses = sessionsFor(iso);
+      const hol = !!state.holidays[iso];
+      const isToday = iso === TODAY;
+      const marked = ses.map(x => markOf(iso,x.id));
+      const anyMarked = marked.some(v => v !== undefined);
+      const allPresent = marked.length && marked.every(v => v === 1);
+      const anyAbsent = marked.some(v => v === 0);
+
+      let cls = 'day';
+      if(ses.length && !hol) cls += ' has';
+      if(hol) cls += ' holiday';
+      else if(allPresent) cls += ' allok';
+      else if(anyAbsent) cls += ' anybad';
+      if(isToday) cls += ' today';
+
+      const dots = ses.map(x => {
+        const v = markOf(iso,x.id);
+        return `<i class="${v===0?'miss':''}" style="--c:${SUBJ[x.key].c};${v===undefined?'opacity:.35':''}"></i>`;
+      }).join('');
+
+      cells += `<div class="${cls}" data-day="${iso}" title="${fmtLong(iso)}">${d.getDate()}<div class="dots">${ses.length?dots:''}</div></div>`;
+    }
+
+    html += `<div class="month"><h4>${MONTH[m-1]} ${y}</h4>
+      <div class="dow"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+      <div class="days">${cells}</div></div>`;
+  }
+  $('months').innerHTML = html;
+}
+
+/* =====================================================
+   MODAL
+   ===================================================== */
+function openDay(iso){
+  openIso = iso;
+  const stats = computeStats();
+  const ses = sessionsFor(iso);
+  const hol = !!state.holidays[iso];
+
+  $('mTitle').textContent = fmtLong(iso);
+  $('mSub').textContent = hol ? 'Marked as holiday — no classes counted' :
+      (ses.length ? ses.length + ' session' + (ses.length>1?'s':'') + ' · tap to mark' : 'No classes');
+
+  let body = '';
+
+  if(ses.length && !hol){
+    body += ses.map(x => {
+      const v = markOf(iso,x.id);
+      const s = SUBJ[x.key];
+      return `<div class="row" style="--c:${s.c};padding:9px 0">
+        <div class="time">${x.time}</div>
+        <div class="cl"></div>
+        <div class="name">${s.full}<small>${x.lab?'PRACTICAL':'THEORY'} · ${teacherOf(x.key)}</small></div>
+        <div class="toggle">
+          <button class="btn ${v===1?'on-ok':''}" data-mark="1" data-iso="${iso}" data-id="${x.id}">✓</button>
+          <button class="btn ${v===0?'on-bad':''}" data-mark="0" data-iso="${iso}" data-id="${x.id}">✗</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    // impact preview of skipping the whole day
+    const rows = previewSkip(iso, stats);
+    if(rows.length){
+      body += `<div class="impact"><h5>If you skip this whole day</h5>` + rows.map(r => {
+        const from = r.now === null ? '—' : Math.round(r.now*100)+'%';
+        const to = r.next === null ? '—' : Math.round(r.next*100)+'%';
+        const bad = r.next !== null && r.next < 0.75;
+        return `<div class="imp-row"><span>${SUBJ[r.k].label}</span>
+          <span class="${bad?'down':''}">${from} → ${to}${bad?' ⚠':''}</span></div>`;
+      }).join('') + `</div>`;
+    }
+  }
+
+  body += `<div class="modal-actions">
+      ${ses.length && !hol ? `
+        <button class="btn" data-all="1" data-iso="${iso}">All present</button>
+        <button class="btn" data-all="0" data-iso="${iso}">Skip whole day</button>` : ''}
+      <button class="btn ghost" data-hol="${iso}">${hol ? 'Remove holiday' : 'Mark holiday'}</button>
+    </div>`;
+
+  $('mBody').innerHTML = body;
+  $('overlay').classList.add('show');
+}
+function closeModal(){ $('overlay').classList.remove('show'); openIso = null; }
+
+/* =====================================================
+   MAIN RENDER
+   ===================================================== */
+function render(){
+  const stats = computeStats();
+  renderHero(stats);
+  renderKPI(stats);
+  renderToday();
+  renderSubjects(stats);
+  renderChecklist(stats);
+  renderPlan(stats);
+  renderCalendar(stats);
+  renderTimetable();
+  $('batchLabel').textContent = state.batch;
+  $('btnSync').classList.toggle('dirty', dirtyCount() > 0);
+}
+
+/* =====================================================
+   EVENTS
+   ===================================================== */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-mark],[data-all],[data-day],[data-hol],[data-check]');
+  if(!t) return;
+
+  if(t.dataset.check){
+    const k = t.dataset.check;
+    if(state.check[k]) delete state.check[k];
+    else state.check[k] = true;
+    state.cts[k] = Date.now();
+    save(); render(); queueAutoSync();
+    return;
+  }
+  if(t.dataset.day){
+    openDay(t.dataset.day);
+    return;
+  }
+  if(t.dataset.hol){
+    const iso = t.dataset.hol;
+    if(state.holidays[iso]) delete state.holidays[iso];
+    else state.holidays[iso] = true;
+    state.hts[iso] = Date.now();
+    save(); render(); queueAutoSync();
+    if(openIso) openDay(openIso);
+    return;
+  }
+  if(t.dataset.mark !== undefined){
+    const iso = t.dataset.iso, id = t.dataset.id, v = Number(t.dataset.mark);
+    setMark(iso, id, markOf(iso,id) === v ? null : v);
+    render();
+    if(openIso) openDay(openIso);
+    return;
+  }
+  if(t.dataset.all !== undefined){
+    const iso = t.dataset.iso, v = Number(t.dataset.all);
+    for(const x of sessionsFor(iso)) setMark(iso, x.id, v);
+    save(); render();
+    if(openIso) openDay(openIso);
+    return;
+  }
+});
+
+$('mClose').addEventListener('click', closeModal);
+$('overlay').addEventListener('click', e => { if(e.target === $('overlay')) closeModal(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closeModal(); closeSync(); closeNames(); } });
+
+$('batch').addEventListener('change', e => {
+  state.batch = e.target.value;
+  save();
+  render();
+});
+
+function backup(){ return JSON.stringify({ ...state, exported: new Date().toISOString() }, null, 2); }
+
+$('btnExport').addEventListener('click', () => {
+  const blob = new Blob([backup()], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'attendance-backup-' + TODAY + '.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+});
+
+$('btnImport').addEventListener('click', () => $('fileIn').click());
+$('fileIn').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const s = JSON.parse(r.result);
+      if(!s.marks || typeof s.marks !== 'object') throw new Error('bad file');
+      const cur = state;
+      state = {
+        v:2, batch:s.batch || cur.batch, marks:s.marks, holidays:s.holidays || { ...DEFAULT_HOLIDAYS },
+        check:s.check || {}, ts:s.ts || {}, hts:s.hts || {}, cts:s.cts || {},
+        names:s.names || {}, namesTs:s.namesTs || 0,
+        token:cur.token, gistId:cur.gistId, auto:cur.auto, lastSync:cur.lastSync
+      };
+      save(); $('batch').value = state.batch; render();
+      alert('Backup restored.');
+    }catch(err){ alert('Could not read that backup file.'); }
+  };
+  r.readAsText(f);
+  e.target.value = '';
+});
+
+$('btnReset').addEventListener('click', () => {
+  if(confirm('Delete all marked attendance and holidays? This cannot be undone.')){
+    state = defaults(); save(); $('batch').value = 'SA1'; render();
+  }
+});
+
+$('btnBackup').addEventListener('click', () => {
+  const go = confirm('OK = export a backup file.\nCancel = import from a backup file.');
+  if(go) $('btnExport').click(); else $('btnImport').click();
+});
+
+/* =====================================================
+   CLOUD SYNC  ·  private GitHub gist
+   ===================================================== */
+const GIST_FILE = 'attendance.json';
+let syncNote = null;     // { kind:'ok'|'err', text }
+let autoTimer = null;
+
+function dirtyCount(){
+  let n = 0;
+  const t0 = state.lastSync || 0;
+  for(const k in state.ts)  if(state.ts[k]  > t0) n++;
+  for(const k in state.hts) if(state.hts[k] > t0) n++;
+  for(const k in state.cts) if(state.cts[k] > t0) n++;
+  return n;
+}
+
+function syncPayload(){
+  return JSON.stringify({
+    v:2,
+    marks: state.marks, holidays: state.holidays, check: state.check,
+    ts: state.ts, hts: state.hts, cts: state.cts,
+    names: state.names, namesTs: state.namesTs,
+    updated: Date.now()
+  }, null, 2);
+}
+
+async function ghApi(path, opts = {}){
+  const res = await fetch('https://api.github.com' + path, {
+    ...opts,
+    headers: {
+      'Accept':'application/vnd.github+json',
+      'Authorization':'Bearer ' + state.token,
+      'Content-Type':'application/json',
+      ...(opts.headers || {})
+    }
+  });
+  if(!res.ok){
+    let msg = res.status + ' ' + res.statusText;
+    try{ const j = await res.json(); if(j.message) msg = j.message; }catch(e){}
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+let syncEtag = null;     // lets us ask GitHub "anything new?" without using quota
+let syncing = false;
+let pollTimer = null;
+
+async function pullGist(){
+  const headers = { 'Accept':'application/vnd.github+json', 'Authorization':'Bearer ' + state.token };
+  if(syncEtag) headers['If-None-Match'] = syncEtag;
+
+  const res = await fetch('https://api.github.com/gists/' + state.gistId, { headers });
+  if(res.status === 304) return { notModified:true };
+
+  if(!res.ok){
+    let msg = res.status + ' ' + res.statusText;
+    try{ const j = await res.json(); if(j.message) msg = j.message; }catch(e){}
+    throw new Error(msg);
+  }
+  syncEtag = res.headers.get('ETag') || syncEtag;
+
+  const j = await res.json();
+  const f = j.files && j.files[GIST_FILE];
+  if(!f) return { data:null };
+
+  let txt = f.content;
+  if(f.truncated && f.raw_url) txt = await (await fetch(f.raw_url)).text();
+  return { data: JSON.parse(txt) };
+}
+
+async function pushGist(){
+  const res = await fetch('https://api.github.com/gists/' + state.gistId, {
+    method:'PATCH',
+    headers: {
+      'Accept':'application/vnd.github+json',
+      'Authorization':'Bearer ' + state.token,
+      'Content-Type':'application/json'
+    },
+    body: JSON.stringify({ files: { [GIST_FILE]: { content: syncPayload() } } })
+  });
+  if(!res.ok){
+    let msg = res.status + ' ' + res.statusText;
+    try{ const j = await res.json(); if(j.message) msg = j.message; }catch(e){}
+    throw new Error(msg);
+  }
+  syncEtag = res.headers.get('ETag') || syncEtag;
+}
+
+/* Newest change wins, per class — nothing gets lost when both devices edited. */
+function mergeRemote(remote){
+  if(!remote || typeof remote !== 'object') return false;
+  let changed = false;
+
+  const rMarks = remote.marks || {}, rTs = remote.ts || {};
+  const rHol = remote.holidays || {}, rHts = remote.hts || {};
+  const rChk = remote.check || {},    rCts = remote.cts || {};
+
+  // 1. session marks
+  const keySet = new Set([...Object.keys(state.ts), ...Object.keys(rTs)]);
+  for(const k of keySet){
+    const cut = k.indexOf('|');
+    if(cut < 0) continue;
+    const iso = k.slice(0, cut), id = k.slice(cut + 1);
+    const l = state.ts[k] || 0, r = rTs[k] || 0;
+    const lv = (state.marks[iso] || {})[id];
+    const rv = (rMarks[iso] || {})[id];
+    const adopt = r > l || (r === 0 && l === 0 && lv === undefined && rv !== undefined);
+    if(!adopt) continue;
+    if(rv === undefined){
+      if(state.marks[iso]){
+        delete state.marks[iso][id];
+        if(!Object.keys(state.marks[iso]).length) delete state.marks[iso];
+      }
+    }else{
+      (state.marks[iso] = state.marks[iso] || {})[id] = rv;
+    }
+    state.ts[k] = r;
+    changed = true;
+  }
+
+  // 2. holidays
+  for(const iso of new Set([...Object.keys(state.hts), ...Object.keys(rHts)])){
+    const l = state.hts[iso] || 0, r = rHts[iso] || 0;
+    if(!(r > l)) continue;
+    if(rHol[iso]) state.holidays[iso] = true;
+    else delete state.holidays[iso];
+    state.hts[iso] = r;
+    changed = true;
+  }
+
+  // 3. checklist ticks
+  for(const k of new Set([...Object.keys(state.cts), ...Object.keys(rCts)])){
+    const l = state.cts[k] || 0, r = rCts[k] || 0;
+    if(!(r > l)) continue;
+    if(rChk[k]) state.check[k] = true;
+    else delete state.check[k];
+    state.cts[k] = r;
+    changed = true;
+  }
+
+  // 4. teacher names (whole map, newest wins)
+  if((remote.namesTs || 0) > (state.namesTs || 0)){
+    state.names = remote.names || {};
+    state.namesTs = remote.namesTs;
+    changed = true;
+  }
+  if(changed) save();
+  return changed;
+}
+
+function timeAgo(ms){
+  const d = Date.now() - ms;
+  if(d < 60000) return 'just now';
+  if(d < 3600000) return Math.round(d/60000) + ' min ago';
+  if(d < 86400000) return Math.round(d/3600000) + ' h ago';
+  return Math.round(d/86400000) + ' d ago';
+}
+
+async function syncNow(silent){
+  if(!state.token){ openSync(); return; }
+  if(syncing) return;
+  syncing = true;
+
+  const panelOpen = $('syncOverlay').classList.contains('show');
+  if(!silent && panelOpen){ syncNote = { kind:'ok', text:'Syncing…' }; renderSync(); }
+
+  try{
+    let changed = false;
+    const dirtyBefore = dirtyCount();
+
+    if(!state.gistId){
+      const j = await ghApi('/gists', {
+        method:'POST',
+        body: JSON.stringify({
+          description:'Attendance tracker · SY A AI&DS Sem II 2026-27',
+          public:false,
+          files:{ [GIST_FILE]: { content: syncPayload() } }
+        })
+      });
+      state.gistId = j.id;
+      syncEtag = null;
+      changed = true;
+      if(panelOpen) syncNote = { kind:'ok', text:'Created a private gist with your data.' };
+    }else{
+      const r = await pullGist();
+      if(r.data) changed = mergeRemote(r.data) || changed;
+      if(dirtyBefore > 0) await pushGist();   // send what this device changed
+      if(panelOpen && !r.notModified) syncNote = { kind:'ok', text:'Synced just now.' };
+    }
+
+    state.lastSync = Date.now();
+    save();
+    if(changed || dirtyBefore > 0) render();
+  }catch(e){
+    const msg = String(e.message || e);
+    syncNote = { kind:'err', text: /401|Bad credentials/i.test(msg)
+      ? 'Token rejected — check it has the "gist" permission.'
+      : 'Sync failed: ' + msg };
+  }
+
+  syncing = false;
+  if(panelOpen) renderSync();
+}
+
+function queueAutoSync(){
+  if(!state.auto || !state.token || !state.gistId) return;
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(() => { syncNow(true); }, 3000);
+}
+
+/* Background pull so the other device catches up on its own */
+function startPolling(){
+  clearInterval(pollTimer);
+  pollTimer = null;
+  if(!(state.token && state.gistId && state.auto)) return;
+  pollTimer = setInterval(() => {
+    if(document.visibilityState !== 'visible') return;
+    syncNow(true);
+  }, 45000);
+}
+
+function renderSync(){
+  const body = $('syncBody');
+  if(!body) return;
+  const connected = !!(state.token && state.gistId);
+  const d = dirtyCount();
+  let html = '';
+
+  if(!connected){
+    html = `<p class="note" style="margin:0 0 10px">Paste a GitHub personal access token with the <b>gist</b> permission. It is saved only on this device and never sent anywhere except GitHub.</p>
+      <input class="field" id="tokIn" type="password" placeholder="ghp_…  or  github_pat_…" spellcheck="false" autocomplete="off">
+      <input class="field" id="gistIn" placeholder="Gist ID — paste it on your 2nd device, leave blank to create new" spellcheck="false" autocomplete="off" style="margin-top:8px;font-size:11.5px">
+      <div class="modal-actions"><button class="btn primary" id="btnConnect">Connect &amp; sync</button></div>
+      <p class="note">First device: leave the gist box empty — it creates one.<br>
+      github.com → Settings → Developer settings → Personal access tokens → <b>Tokens (classic)</b> → Generate new token → tick only <b>gist</b>.</p>`;
+  }else{
+    html = `<div class="sync-status">
+        <span class="tag ${d ? 'mid' : 'ok'}">${d ? d + ' change' + (d>1?'s':'') + ' not synced' : 'everything synced'}</span>
+        <span class="muted">Last sync: ${state.lastSync ? timeAgo(state.lastSync) : 'never'}</span>
+      </div>
+      <div class="modal-actions">
+        <button class="btn primary" id="btnSyncNow">Sync now</button>
+        <button class="btn" id="btnOpenGist">Open gist</button>
+      </div>
+      <label class="ck" style="border:0;padding:12px 0 6px">
+        <input type="checkbox" id="autoChk" ${state.auto ? 'checked' : ''} style="width:19px;height:19px;accent-color:#4f46e5;">
+        <span class="ck-name">Auto-sync (send changes + check for new ones every 45 s)</span>
+      </label>
+      <p class="note" style="margin-top:0">Gist <code>${state.gistId}</code>
+        <button class="link" id="btnCopyGist" style="font-size:10.5px;margin-left:4px">copy</button><br>
+        On your phone: open the same page, tap the cloud icon, paste the <b>same token</b> and this gist ID — then hit Sync now.</p>
+      <div class="modal-actions"><button class="btn ghost" id="btnDisconnect" style="color:var(--bad)">Disconnect this device</button></div>`;
+  }
+
+  if(syncNote) html = `<div class="notice ${syncNote.kind}">${syncNote.text}</div>` + html;
+  body.innerHTML = html;
+
+  const on = (id, ev, fn) => { const el = $(id); if(el) el.addEventListener(ev, fn); };
+
+  on('btnConnect','click', () => {
+    const t = ($('tokIn').value || '').trim();
+    if(!t){ $('tokIn').focus(); return; }
+    const gid = ($('gistIn').value || '').trim();
+    state.token = t;
+    state.gistId = gid;          // empty → a new gist is created
+    state.lastSync = 0;
+    save();
+    syncNote = null;
+    syncNow().then(startPolling);
+  });
+  on('tokIn','keydown', e => { if(e.key === 'Enter') $('btnConnect').click(); });
+  on('btnSyncNow','click', () => { syncNote = null; syncNow(); });
+  on('btnOpenGist','click', () => window.open('https://gist.github.com/' + state.gistId, '_blank'));
+  on('btnCopyGist','click', async () => {
+    try{
+      await navigator.clipboard.writeText(state.gistId);
+      $('btnCopyGist').textContent = 'copied ✓';
+      setTimeout(() => { const b = $('btnCopyGist'); if(b) b.textContent = 'copy'; }, 1600);
+    }catch(e){
+      const r = document.createRange();
+      r.selectNodeContents(document.querySelector('#syncBody code'));
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    }
+  });
+  on('autoChk','change', e => { state.auto = e.target.checked; save(); startPolling(); });
+  on('btnDisconnect','click', () => {
+    if(!confirm('Disconnect cloud sync on this device? The gist and its data stay on GitHub.')) return;
+    state.token = ''; state.gistId = ''; state.auto = false;
+    save(); syncNote = null; startPolling(); renderSync(); render();
+  });
+}
+
+function openSync(){
+  syncNote = null;
+  renderSync();
+  $('syncOverlay').classList.add('show');
+}
+function closeSync(){ $('syncOverlay').classList.remove('show'); }
+
+$('syncClose').addEventListener('click', closeSync);
+$('syncOverlay').addEventListener('click', e => { if(e.target === $('syncOverlay')) closeSync(); });
+$('btnSync').addEventListener('click', openSync);
+
+function openNames(){
+  $('namesGrid').innerHTML = Object.keys(SUBJ).map(k => {
+    const s = SUBJ[k];
+    return `<label>${s.label} · ${s.full}<small>${fullStaff(s.staff)}</small>
+      <input class="field" data-nm="${k}" value="${(state.names[k]||'').replace(/"/g,'&quot;')}" placeholder="${fullStaff(s.staff)}" spellcheck="false"></label>`;
+  }).join('');
+  $('namesOverlay').classList.add('show');
+}
+function closeNames(){ $('namesOverlay').classList.remove('show'); }
+
+$('btnNames').addEventListener('click', openNames);
+$('namesClose').addEventListener('click', closeNames);
+$('namesOverlay').addEventListener('click', e => { if(e.target === $('namesOverlay')) closeNames(); });
+$('namesSave').addEventListener('click', () => {
+  const out = {};
+  document.querySelectorAll('[data-nm]').forEach(i => {
+    const v = i.value.trim();
+    if(v) out[i.dataset.nm] = v;
+  });
+  state.names = out;
+  state.namesTs = Date.now();
+  save(); render(); queueAutoSync(); closeNames();
+});
+$('namesClear').addEventListener('click', () => {
+  state.names = {}; state.namesTs = Date.now(); save(); render(); closeNames();
+});
+
+/* boot */
+$('batch').value = state.batch;
+render();
+startPolling();
+
+/* catch up when you come back to the tab or switch back to the app */
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible' && state.token && state.gistId) syncNow(true);
+});
+let lastFocusSync = 0;
+window.addEventListener('focus', () => {
+  if(!state.token || !state.gistId) return;
+  if(Date.now() - lastFocusSync < 15000) return;
+  lastFocusSync = Date.now();
+  syncNow(true);
+});
+</script>
+</body>
+</html>
