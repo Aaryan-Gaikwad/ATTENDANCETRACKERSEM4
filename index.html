@@ -319,6 +319,15 @@
   .names-grid label{display:block;font-size:11px;font-weight:700;color:var(--ink-2)}
   .names-grid label small{display:block;font-weight:600;color:var(--muted);font-size:10px;margin-bottom:3px}
 
+  /* ---------- sync banner ---------- */
+  .banner{
+    display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    background:#fff8e6;border:1px solid #f3d9a4;color:#7a4f06;
+    border-radius:14px;padding:11px 14px;font-size:12px;font-weight:600;
+  }
+  .banner.show{display:flex}
+  .banner .btn{padding:6px 12px;font-size:11.5px}
+
   /* ---------- footer ---------- */
   footer{margin-top:8px;font-size:11.5px;color:var(--muted);line-height:1.6}
   footer .r{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
@@ -386,6 +395,12 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
       </button>
     </div>
+  </div>
+
+  <!-- SYNC BANNER -->
+  <div class="banner" id="syncBanner">
+    <span><b>Cloud sync is off.</b> Marks you add here won't reach your phone.</span>
+    <button class="btn primary" id="bannerSetup">Set up sync</button>
   </div>
 
   <!-- HERO -->
@@ -1213,6 +1228,7 @@ function render(){
   renderCalendar(stats);
   renderTimetable();
   $('batchLabel').textContent = state.batch;
+  $('syncBanner').classList.toggle('show', !state.token);
   $('btnSync').classList.toggle('dirty', dirtyCount() > 0);
 }
 
@@ -1362,10 +1378,11 @@ async function ghApi(path, opts = {}){
 let syncEtag = null;     // lets us ask GitHub "anything new?" without using quota
 let syncing = false;
 let pollTimer = null;
+let ghUser = null;       // GitHub username behind the token
 
-async function pullGist(){
+async function pullGist(fresh){
   const headers = { 'Accept':'application/vnd.github+json', 'Authorization':'Bearer ' + state.token };
-  if(syncEtag) headers['If-None-Match'] = syncEtag;
+  if(syncEtag && !fresh) headers['If-None-Match'] = syncEtag;
 
   const res = await fetch('https://api.github.com/gists/' + state.gistId, { headers });
   if(res.status === 304) return { notModified:true };
@@ -1373,7 +1390,7 @@ async function pullGist(){
   if(!res.ok){
     let msg = res.status + ' ' + res.statusText;
     try{ const j = await res.json(); if(j.message) msg = j.message; }catch(e){}
-    throw new Error(msg);
+    throw new Error(res.status + ' ' + msg);
   }
   syncEtag = res.headers.get('ETag') || syncEtag;
 
@@ -1384,6 +1401,29 @@ async function pullGist(){
   let txt = f.content;
   if(f.truncated && f.raw_url) txt = await (await fetch(f.raw_url)).text();
   return { data: JSON.parse(txt) };
+}
+
+async function whoAmI(){
+  try{
+    const r = await fetch('https://api.github.com/user', {
+      headers:{ 'Accept':'application/vnd.github+json', 'Authorization':'Bearer ' + state.token }
+    });
+    if(!r.ok) return null;
+    ghUser = (await r.json()).login;
+    return ghUser;
+  }catch(e){ return null; }
+}
+
+/* throw away what's on this device and take the cloud copy */
+function replaceFromRemote(remote){
+  if(!remote) return;
+  state.marks    = remote.marks    || {};
+  state.holidays = remote.holidays || {};
+  state.check    = remote.check    || {};
+  state.ts = remote.ts || {}; state.hts = remote.hts || {}; state.cts = remote.cts || {};
+  if(remote.names)   state.names = remote.names;
+  if(remote.namesTs) state.namesTs = remote.namesTs;
+  save();
 }
 
 async function pushGist(){
@@ -1508,12 +1548,17 @@ async function syncNow(silent){
 
     state.lastSync = Date.now();
     save();
+    if(!ghUser) await whoAmI();
     if(changed || dirtyBefore > 0) render();
   }catch(e){
     const msg = String(e.message || e);
-    syncNote = { kind:'err', text: /401|Bad credentials/i.test(msg)
-      ? 'Token rejected — check it has the "gist" permission.'
-      : 'Sync failed: ' + msg };
+    let text;
+    if(/401|Bad credentials/i.test(msg))      text = 'Token rejected. It needs the "gist" permission and must not be expired.';
+    else if(/^404/.test(msg))                 text = 'Gist not found. Wrong gist ID, or the token belongs to another GitHub account.';
+    else if(/^403/.test(msg))                 text = 'GitHub says rate limit or blocked. Wait a minute and try again.';
+    else if(/Failed to fetch|NetworkError/i.test(msg)) text = 'No internet, or the browser blocked the request.';
+    else text = 'Sync failed: ' + msg;
+    syncNote = { kind:'err', text };
   }
 
   syncing = false;
@@ -1552,12 +1597,13 @@ function renderSync(){
       <p class="note">First device: leave the gist box empty — it creates one.<br>
       github.com → Settings → Developer settings → Personal access tokens → <b>Tokens (classic)</b> → Generate new token → tick only <b>gist</b>.</p>`;
   }else{
-    html = `<div class="sync-status">
-        <span class="tag ${d ? 'mid' : 'ok'}">${d ? d + ' change' + (d>1?'s':'') + ' not synced' : 'everything synced'}</span>
+      html = `<div class="sync-status">
+        <span class="tag ok">Connected${ghUser ? ' as ' + ghUser : ''}</span>
+        <span class="tag ${d ? 'mid' : 'ok'}">${d ? d + ' change' + (d>1?'s':'') + ' waiting' : 'up to date'}</span>
         <span class="muted">Last sync: ${state.lastSync ? timeAgo(state.lastSync) : 'never'}</span>
       </div>
       <div class="modal-actions">
-        <button class="btn primary" id="btnSyncNow">Sync now</button>
+        <button class="btn primary" id="btnSyncNow">${d ? 'Send ' + d + ' change' + (d>1?'s':'') : 'Sync now'}</button>
         <button class="btn" id="btnOpenGist">Open gist</button>
       </div>
       <label class="ck" style="border:0;padding:12px 0 6px">
@@ -1566,7 +1612,13 @@ function renderSync(){
       </label>
       <p class="note" style="margin-top:0">Gist <code>${state.gistId}</code>
         <button class="link" id="btnCopyGist" style="font-size:10.5px;margin-left:4px">copy</button><br>
-        On your phone: open the same page, tap the cloud icon, paste the <b>same token</b> and this gist ID — then hit Sync now.</p>
+        On your phone: open the same page, tap the cloud icon, paste the <b>same token</b> and this gist ID — then hit Connect.</p>
+      <div class="modal-actions" style="margin-top:4px">
+        <button class="btn ghost" id="btnForcePush" style="font-size:11px">Cloud ← this device</button>
+        <button class="btn ghost" id="btnForcePull" style="font-size:11px">This device ← cloud</button>
+      </div>
+      <p class="note" style="margin-top:6px">Stuck? <b>Cloud ← this device</b> overwrites the cloud with what you see here.
+        <b>This device ← cloud</b> throws away this device's marks and takes the cloud copy.</p>
       <div class="modal-actions"><button class="btn ghost" id="btnDisconnect" style="color:var(--bad)">Disconnect this device</button></div>`;
   }
 
@@ -1581,10 +1633,11 @@ function renderSync(){
     const gid = ($('gistIn').value || '').trim();
     state.token = t;
     state.gistId = gid;          // empty → a new gist is created
+    state.auto = true;           // turn sync on by default
     state.lastSync = 0;
     save();
     syncNote = null;
-    syncNow().then(startPolling);
+    syncNow().then(() => { startPolling(); render(); });
   });
   on('tokIn','keydown', e => { if(e.key === 'Enter') $('btnConnect').click(); });
   on('btnSyncNow','click', () => { syncNote = null; syncNow(); });
@@ -1601,6 +1654,26 @@ function renderSync(){
     }
   });
   on('autoChk','change', e => { state.auto = e.target.checked; save(); startPolling(); });
+  on('btnForcePush','click', async () => {
+    if(!confirm('Overwrite the cloud copy with the data on this device?')) return;
+    syncNote = { kind:'ok', text:'Uploading…' }; renderSync();
+    try{ await pushGist(); state.lastSync = Date.now(); save(); render();
+      syncNote = { kind:'ok', text:'Cloud now matches this device.' };
+    }catch(e){ syncNote = { kind:'err', text:'Upload failed: ' + (e.message||e) }; }
+    renderSync();
+  });
+  on('btnForcePull','click', async () => {
+    if(!confirm('Throw away the marks on this device and take the cloud copy?')) return;
+    syncNote = { kind:'ok', text:'Downloading…' }; renderSync();
+    try{
+      const r = await pullGist(true);
+      if(!r.data) throw new Error('the gist has no data file yet');
+      replaceFromRemote(r.data);
+      state.lastSync = Date.now(); save(); render();
+      syncNote = { kind:'ok', text:'This device now matches the cloud.' };
+    }catch(e){ syncNote = { kind:'err', text:'Download failed: ' + (e.message||e) }; }
+    renderSync();
+  });
   on('btnDisconnect','click', () => {
     if(!confirm('Disconnect cloud sync on this device? The gist and its data stay on GitHub.')) return;
     state.token = ''; state.gistId = ''; state.auto = false;
@@ -1618,6 +1691,7 @@ function closeSync(){ $('syncOverlay').classList.remove('show'); }
 $('syncClose').addEventListener('click', closeSync);
 $('syncOverlay').addEventListener('click', e => { if(e.target === $('syncOverlay')) closeSync(); });
 $('btnSync').addEventListener('click', openSync);
+$('bannerSetup').addEventListener('click', openSync);
 
 function openNames(){
   $('namesGrid').innerHTML = Object.keys(SUBJ).map(k => {
