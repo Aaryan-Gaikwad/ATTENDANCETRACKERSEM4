@@ -1,0 +1,23 @@
+# Keep local secrets and personal data out of the public repo.
+# The tracker's PIN is never written to any file — only a hash goes to
+# your browser and your private gist — so there is nothing PIN-related
+# to commit. These rules stop accidental leaks from everything else.
+
+# tokens / keys
+.env
+.env.*
+*.env
+secrets*
+*.key
+*.pem
+
+# exported attendance backups (contain your marks)
+attendance-backup-*.json
+*.backup.json
+*.local.json
+
+# anything dropped in by the OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
