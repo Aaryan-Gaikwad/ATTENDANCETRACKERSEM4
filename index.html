@@ -524,6 +524,7 @@
       <input type="file" id="fileIn" accept="application/json" hidden />
     </div>
     <div style="margin-top:10px;opacity:.75">Built from AISSMS IOIT academic calendar &amp; SY A (AI&amp;DS) even-term time-table w.e.f. 14-12-2026. Verify exam-week and holiday entries with your department notices.</div>
+    <div style="margin-top:6px;opacity:.55">build v3 &middot; sync engine fixed</div>
   </footer>
 </div>
 
@@ -645,11 +646,12 @@ let openIso = null;
 
 function defaults(){
   return {
-    v:2, batch:'SA1',
+    v:3, batch:'SA1',
     marks:{}, holidays:{...DEFAULT_HOLIDAYS}, check:{},
     ts:{}, hts:{}, cts:{},              // per-change timestamps (for merging devices)
     names:{}, namesTs:0,                // full teacher names (typed once by you)
-    token:'', gistId:'', auto:false, lastSync:0
+    token:'', gistId:'', auto:true, lastSync:0,
+    pushed:''                            // fingerprint of what the cloud already has
   };
 }
 function load(){
@@ -658,14 +660,18 @@ function load(){
     if(!raw) return defaults();
     const s = JSON.parse(raw);
     return {
-      v:2,
+      v:3,
       batch: s.batch || 'SA1',
       marks: s.marks || {},
       holidays: s.holidays || { ...DEFAULT_HOLIDAYS },
       check: s.check || {},
       ts: s.ts || {}, hts: s.hts || {}, cts: s.cts || {},
       names: s.names || {}, namesTs: s.namesTs || 0,
-      token: s.token || '', gistId: s.gistId || '', auto: !!s.auto, lastSync: s.lastSync || 0
+      token: s.token || '', gistId: s.gistId || '',
+      /* older saves had auto-sync off by default — turn it on once when upgrading */
+      auto: s.v === 3 ? !!s.auto : true,
+      lastSync: s.lastSync || 0,
+      pushed: s.pushed || ''
     };
   }catch(e){ return defaults(); }
 }
@@ -1284,6 +1290,7 @@ $('batch').addEventListener('change', e => {
   state.batch = e.target.value;
   save();
   render();
+  queueAutoSync();
 });
 
 function backup(){ return JSON.stringify({ ...state, exported: new Date().toISOString() }, null, 2); }
@@ -1339,12 +1346,23 @@ let syncNote = null;     // { kind:'ok'|'err', text }
 let autoTimer = null;
 
 function dirtyCount(){
+  // display only — the real "do I need to upload?" test is hasLocalChanges()
   let n = 0;
   const t0 = state.lastSync || 0;
   for(const k in state.ts)  if(state.ts[k]  > t0) n++;
   for(const k in state.hts) if(state.hts[k] > t0) n++;
   for(const k in state.cts) if(state.cts[k] > t0) n++;
   return n;
+}
+
+/* Fingerprint of everything that syncs. If this differs from what the cloud
+   already has, there is something to upload — no clocks involved, so a failed
+   push or a wrong device time can never make a change look "already sent". */
+function localSig(){
+  return JSON.stringify([state.batch, state.marks, state.holidays, state.check, state.names]);
+}
+function hasLocalChanges(){
+  return localSig() !== (state.pushed || '');
 }
 
 function syncPayload(){
@@ -1375,24 +1393,21 @@ async function ghApi(path, opts = {}){
   return res.json();
 }
 
-let syncEtag = null;     // lets us ask GitHub "anything new?" without using quota
 let syncing = false;
 let pollTimer = null;
 let ghUser = null;       // GitHub username behind the token
 
-async function pullGist(fresh){
-  const headers = { 'Accept':'application/vnd.github+json', 'Authorization':'Bearer ' + state.token };
-  if(syncEtag && !fresh) headers['If-None-Match'] = syncEtag;
-
-  const res = await fetch('https://api.github.com/gists/' + state.gistId, { headers });
-  if(res.status === 304) return { notModified:true };
+async function pullGist(){
+  const res = await fetch('https://api.github.com/gists/' + state.gistId + '?t=' + Date.now(), {
+    cache: 'no-store',
+    headers: { 'Accept':'application/vnd.github+json', 'Authorization':'Bearer ' + state.token }
+  });
 
   if(!res.ok){
     let msg = res.status + ' ' + res.statusText;
     try{ const j = await res.json(); if(j.message) msg = j.message; }catch(e){}
     throw new Error(res.status + ' ' + msg);
   }
-  syncEtag = res.headers.get('ETag') || syncEtag;
 
   const j = await res.json();
   const f = j.files && j.files[GIST_FILE];
@@ -1423,10 +1438,12 @@ function replaceFromRemote(remote){
   state.ts = remote.ts || {}; state.hts = remote.hts || {}; state.cts = remote.cts || {};
   if(remote.names)   state.names = remote.names;
   if(remote.namesTs) state.namesTs = remote.namesTs;
+  state.pushed = localSig();        // this device now matches the cloud exactly
   save();
 }
 
 async function pushGist(){
+  const sig = localSig();
   const res = await fetch('https://api.github.com/gists/' + state.gistId, {
     method:'PATCH',
     headers: {
@@ -1441,7 +1458,8 @@ async function pushGist(){
     try{ const j = await res.json(); if(j.message) msg = j.message; }catch(e){}
     throw new Error(msg);
   }
-  syncEtag = res.headers.get('ETag') || syncEtag;
+  state.pushed = sig;              // cloud now holds exactly this
+  save();
 }
 
 /* Newest change wins, per class — nothing gets lost when both devices edited. */
@@ -1524,7 +1542,6 @@ async function syncNow(silent){
 
   try{
     let changed = false;
-    const dirtyBefore = dirtyCount();
 
     if(!state.gistId){
       const j = await ghApi('/gists', {
@@ -1536,20 +1553,26 @@ async function syncNow(silent){
         })
       });
       state.gistId = j.id;
-      syncEtag = null;
+      state.pushed = localSig();     // the new gist already holds this device's data
       changed = true;
       if(panelOpen) syncNote = { kind:'ok', text:'Created a private gist with your data.' };
     }else{
+      /* 1. take whatever the other device added */
       const r = await pullGist();
       if(r.data) changed = mergeRemote(r.data) || changed;
-      if(dirtyBefore > 0) await pushGist();   // send what this device changed
-      if(panelOpen && !r.notModified) syncNote = { kind:'ok', text:'Synced just now.' };
+
+      /* 2. send anything this device has that the cloud does not */
+      if(hasLocalChanges()){
+        await pushGist();
+        changed = true;
+      }
+      if(panelOpen) syncNote = { kind:'ok', text:'Synced just now.' };
     }
 
     state.lastSync = Date.now();
     save();
     if(!ghUser) await whoAmI();
-    if(changed || dirtyBefore > 0) render();
+    if(changed) render();
   }catch(e){
     const msg = String(e.message || e);
     let text;
@@ -1563,6 +1586,8 @@ async function syncNow(silent){
 
   syncing = false;
   if(panelOpen) renderSync();
+  const b = $('syncBanner');
+  if(b) b.classList.toggle('show', !state.token);
 }
 
 function queueAutoSync(){
@@ -1614,6 +1639,10 @@ function renderSync(){
         <button class="link" id="btnCopyGist" style="font-size:10.5px;margin-left:4px">copy</button><br>
         On your phone: open the same page, tap the cloud icon, paste the <b>same token</b> and this gist ID — then hit Connect.</p>
       <div class="modal-actions" style="margin-top:4px">
+        <input class="field" id="gistChange" placeholder="Different gist ID?" spellcheck="false" autocomplete="off" style="flex:1;min-width:150px;font-size:11.5px">
+        <button class="btn" id="btnJoinGist" style="font-size:11px">Join</button>
+      </div>
+      <div class="modal-actions" style="margin-top:4px">
         <button class="btn ghost" id="btnForcePush" style="font-size:11px">Cloud ← this device</button>
         <button class="btn ghost" id="btnForcePull" style="font-size:11px">This device ← cloud</button>
       </div>
@@ -1654,6 +1683,18 @@ function renderSync(){
     }
   });
   on('autoChk','change', e => { state.auto = e.target.checked; save(); startPolling(); });
+  on('btnJoinGist','click', async () => {
+    const gid = ($('gistChange').value || '').trim();
+    if(!gid){ $('gistChange').focus(); return; }
+    if(gid === state.gistId){ syncNote = { kind:'ok', text:'That is already the cloud on this device.' }; renderSync(); return; }
+    if(!confirm('Switch this device to that gist? Marks currently on this device stay, and get merged into it.')) return;
+    state.gistId = gid;
+    state.pushed = '';            // force a full compare + upload
+    save();
+    syncNote = { kind:'ok', text:'Joining…' }; renderSync();
+    await syncNow();
+    startPolling();
+  });
   on('btnForcePush','click', async () => {
     if(!confirm('Overwrite the cloud copy with the data on this device?')) return;
     syncNote = { kind:'ok', text:'Uploading…' }; renderSync();
@@ -1666,7 +1707,7 @@ function renderSync(){
     if(!confirm('Throw away the marks on this device and take the cloud copy?')) return;
     syncNote = { kind:'ok', text:'Downloading…' }; renderSync();
     try{
-      const r = await pullGist(true);
+      const r = await pullGist();
       if(!r.data) throw new Error('the gist has no data file yet');
       replaceFromRemote(r.data);
       state.lastSync = Date.now(); save(); render();
@@ -1724,6 +1765,8 @@ $('namesClear').addEventListener('click', () => {
 $('batch').value = state.batch;
 render();
 startPolling();
+/* if this device is already connected, catch up right away instead of waiting 45 s */
+if(state.token && state.gistId && state.auto) syncNow(true);
 
 /* catch up when you come back to the tab or switch back to the app */
 document.addEventListener('visibilitychange', () => {
