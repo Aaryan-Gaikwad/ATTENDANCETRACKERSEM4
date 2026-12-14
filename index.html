@@ -364,12 +364,19 @@
   .pinin:focus{border-color:#6366f1;box-shadow:0 0 0 4px rgba(99,102,241,.18)}
   .lockbtn{width:100%;justify-content:center;padding:12px;font-size:13px}
   .lockerr{min-height:16px;margin:9px 0 0;font-size:11.5px;font-weight:700;color:#fda4af}
-  .locklink{
-    margin-top:2px;border:0;background:none;color:rgba(232,238,252,.5);
-    font:inherit;font-size:11px;cursor:pointer;text-decoration:underline;padding:6px;
-  }
   .locknote{margin:10px 0 0;font-size:10.5px;line-height:1.5;color:rgba(232,238,252,.38)}
   .lockbuild{margin:8px 0 0;font-size:9.5px;letter-spacing:.4px;color:rgba(232,238,252,.26)}
+
+  /* ---------- change PIN ---------- */
+  .pinform{display:grid;gap:10px}
+  .pinform label{display:block;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .pinin.sm{
+    margin:5px 0 0;padding:10px;font-size:18px;letter-spacing:10px;text-align:center;
+    border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--ink);
+  }
+  .pinin.sm:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.14)}
+  .pinmsg{min-height:16px;margin:2px 0 0;font-size:11.5px;font-weight:700;color:var(--bad)}
+  .pinmsg.ok{color:var(--ok)}
 
   /* ---------- footer ---------- */
   footer{margin-top:8px;font-size:11.5px;color:var(--muted);line-height:1.6}
@@ -423,10 +430,9 @@
            maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="4 digit PIN">
     <button class="btn primary lockbtn" id="lockGo">Unlock</button>
     <p class="lockerr" id="lockErr"></p>
-    <button class="locklink" id="lockForgot">Forgot PIN?</button>
     <p class="locknote">The PIN hides this tracker from anyone who opens the link or picks up your
       phone. It is not encryption — your marks are still saved in this browser.</p>
-    <p class="lockbuild">build v6</p>
+    <p class="lockbuild">build v7</p>
   </div>
 </div>
 
@@ -451,6 +457,9 @@
       <button class="icon-btn" id="btnSync" title="Cloud sync">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A4 4 0 1 0 8 8a4 4 0 0 0-1 7.87"/><path d="M6 18h12a3 3 0 0 0 0-6"/></svg>
         <span class="dot"></span>
+      </button>
+      <button class="icon-btn" id="btnPinTop" title="Change PIN">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 20 3"/><path d="M16.3 6.7l1.8 1.8"/><path d="M13.5 9.5l1.8 1.8"/></svg>
       </button>
       <button class="icon-btn" id="btnLock" title="Lock now">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>
@@ -594,7 +603,7 @@
       <input type="file" id="fileIn" accept="application/json" hidden />
     </div>
     <div style="margin-top:10px;opacity:.75">Built from AISSMS IOIT academic calendar &amp; SY A (AI&amp;DS) even-term time-table w.e.f. 14-12-2026. Verify exam-week and holiday entries with your department notices.</div>
-    <div style="margin-top:6px;opacity:.55">build v6 &middot; one shared PIN lock</div>
+    <div style="margin-top:6px;opacity:.55">build v7 &middot; one shared PIN lock</div>
   </footer>
 </div>
 
@@ -634,6 +643,37 @@
         <button class="btn" id="namesClear">Clear</button>
       </div>
       <p class="note" style="margin-bottom:0">Type them once — they save on this device, sync to your phone, and show on the timetable and every card.</p>
+    </div>
+  </div>
+</div>
+
+<!-- CHANGE PIN -->
+<div class="overlay" id="pinOverlay">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:360px">
+    <div class="modal-head">
+      <div><h3>Change PIN</h3><p>One PIN unlocks every device after sync</p></div>
+      <button class="x" id="pinClose" type="button">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="pinform">
+        <label id="pinOldWrap">Current PIN
+          <input id="pinOld" class="pinin sm" type="password" inputmode="numeric" maxlength="4"
+                 autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Current PIN">
+        </label>
+        <label>New PIN
+          <input id="pinNew1" class="pinin sm" type="password" inputmode="numeric" maxlength="4"
+                 autocomplete="off" autocorrect="off" spellcheck="false" aria-label="New PIN">
+        </label>
+        <label>Type it again
+          <input id="pinNew2" class="pinin sm" type="password" inputmode="numeric" maxlength="4"
+                 autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Repeat new PIN">
+        </label>
+        <p class="pinmsg" id="pinMsg"></p>
+        <div class="modal-actions" style="margin-top:4px">
+          <button class="btn primary" id="pinSave" type="button">Save new PIN</button>
+          <button class="btn" id="pinCancel" type="button">Cancel</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -2224,26 +2264,85 @@ function syncLockMode(){
 }
 
 $('lockGo').addEventListener('click', pinSubmit);
-$('btnPin').addEventListener('click', async () => {
-  const p1 = prompt('New 4-digit PIN (the same one will work on your phone)');
-  if(p1 === null) return;
-  if(!/^\d{4}$/.test(p1.trim())){ alert('Use exactly 4 digits.'); return; }
-  const p2 = prompt('Type the same 4 digits again');
-  if(p2 === null) return;
-  if(p2.trim() !== p1.trim()){ alert('The two PINs did not match. Nothing changed.'); return; }
-  await applyPin(p1.trim());
-  alert('PIN changed. It goes to your other device on the next sync.');
-});
-$('lockForgot').addEventListener('click', () => {
-  if(!confirm('Reset the PIN on all your devices? Your attendance marks are kept.')) return;
-  state.pin = null;
-  state.pinTs = Date.now();     // newest wins, so the reset reaches the phone too
-  save(); queueAutoSync();
-  pinMode = 'set1'; firstPin = '';
-  $('pinIn').value = '';
-  lockPaint();
-  lockErr('Set a new PIN.');
-  $('pinIn').focus();
+
+/* ---------- change PIN (works only while the tracker is unlocked) ---------- */
+function pinMsg(txt, ok){
+  const m = $('pinMsg');
+  if(!m) return;
+  m.textContent = txt || '';
+  m.classList.toggle('ok', !!ok);
+}
+function closePinChange(){
+  $('pinOverlay').classList.remove('show');
+  ['pinOld','pinNew1','pinNew2'].forEach(id => { $(id).value = ''; });
+  pinMsg('');
+}
+function openPinChange(){
+  const rec = pinRecord();
+  $('pinOldWrap').style.display = rec ? '' : 'none';
+  ['pinOld','pinNew1','pinNew2'].forEach(id => { $(id).value = ''; });
+  pinMsg('');
+  $('pinOverlay').classList.add('show');
+  setTimeout(() => { try{ (rec ? $('pinOld') : $('pinNew1')).focus(); }catch(e){} }, 60);
+}
+async function savePinChange(){
+  if(pinBusy) return;
+  const rec = pinRecord();
+  const oldPin = ($('pinOld').value || '').replace(/\D/g, '');
+  const p1 = ($('pinNew1').value || '').replace(/\D/g, '');
+  const p2 = ($('pinNew2').value || '').replace(/\D/g, '');
+
+  if(rec && oldPin.length !== 4){
+    pinMsg('Enter your current 4-digit PIN');
+    $('pinOld').focus();
+    return;
+  }
+  if(p1.length !== 4 || p2.length !== 4){
+    pinMsg('The new PIN must be exactly 4 digits');
+    ($('pinNew1').value.length !== 4 ? $('pinNew1') : $('pinNew2')).focus();
+    return;
+  }
+  if(p1 !== p2){
+    pinMsg('The two new PINs did not match');
+    $('pinNew2').value = '';
+    $('pinNew2').focus();
+    return;
+  }
+  if(rec){
+    pinBusy = true;
+    const ok = await verifyPin(oldPin, rec);
+    pinBusy = false;
+    if(!ok){
+      pinMsg('Current PIN is wrong');
+      $('pinOld').value = '';
+      $('pinOld').focus();
+      return;
+    }
+  }
+  pinBusy = true;
+  await applyPin(p1);
+  pinBusy = false;
+  pinMsg('PIN changed — it reaches your other device on the next sync', true);
+  setTimeout(closePinChange, 1100);
+}
+
+$('btnPin').addEventListener('click', openPinChange);
+$('btnPinTop').addEventListener('click', openPinChange);
+$('pinSave').addEventListener('click', savePinChange);
+$('pinCancel').addEventListener('click', closePinChange);
+$('pinClose').addEventListener('click', closePinChange);
+$('pinOverlay').addEventListener('click', e => { if(e.target === $('pinOverlay')) closePinChange(); });
+['pinOld','pinNew1','pinNew2'].forEach(id => {
+  $(id).addEventListener('input', e => {
+    e.target.value = (e.target.value || '').replace(/\D/g, '').slice(0, 4);
+    if($('pinMsg').classList.contains('ok')) return;
+    pinMsg('');
+  });
+  $(id).addEventListener('keydown', e => {
+    if(e.key !== 'Enter') return;
+    e.preventDefault();
+    savePinChange();
+  });
 });
 $('pinIn').addEventListener('input', e => {
   const digits = (e.target.value || '').replace(/\D/g, '').slice(0, 4);
@@ -2261,7 +2360,7 @@ $('pinIn').addEventListener('keydown', e => {
 });
 $('btnLock').addEventListener('click', () => {
   try{ sessionStorage.removeItem(UNLOCK_KEY); }catch(e){}
-  closeSync(); closeNames(); closeModal();
+  closeSync(); closeNames(); closeModal(); closePinChange();
   showLock();
 });
 
